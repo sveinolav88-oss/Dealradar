@@ -141,13 +141,14 @@ export default async function DealDetail({
 
         <div className="why-good">
           <h2>Hvorfor får den {score}/100?</h2>
+          <p>✓ {deal.scoreSource === 'history' ? 'Scoren bruker lagret prishistorikk fra tidligere observasjoner.' : 'Scoren bruker butikkens oppgitte førpris. Vi har ikke nok egen prishistorikk ennå.'}</p>
           {deal.score.reasons.map((reason)=><p key={reason}>✓ {reason}</p>)}
           <p>✓ {deal.inStock ? 'Produktet er registrert som tilgjengelig.' : 'Produktet er ikke registrert som tilgjengelig.'}</p>
         </div>
 
         <div className="purchase-box">
           <div><span className="section-kicker">AKTIV PARTNER</span><strong>{deal.merchant}</strong><small>Prisen kan endres hos butikken. Sjekk alltid pris og lagerstatus før kjøp.</small></div>
-          <a className="buy-cta" href={deal.affiliateUrl ?? deal.productUrl ?? '#'} target="_blank" rel="nofollow sponsored noopener">Se deal hos {deal.merchant} →</a>
+          {deal.affiliateUrl ? <a className="buy-cta" href={deal.affiliateUrl} target="_blank" rel="nofollow sponsored noopener">Se deal hos {deal.merchant} →</a> : null}
         </div>
 
         <div className="affiliate-note"><strong>Affiliate-lenke</strong><span>DealRadar kan få provisjon hvis du handler via denne lenken. Det påvirker ikke prisen din. Vi merker affiliate-lenker tydelig.</span></div>

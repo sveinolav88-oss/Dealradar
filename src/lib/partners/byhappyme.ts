@@ -23,8 +23,8 @@ export function byhappymeAffiliateTemplate() {
   return process.env.BYHAPPYME_PRODUCT_LINK_TEMPLATE || byhappymeConfig.affiliateTemplate
 }
 
-export async function getByhappymeDeals() {
-  const products = await fetchPartnerAdsFeed(byhappymeFeedUrl(), byhappymeConfig.merchant)
+export async function getByhappymeDeals(options?: { fresh?: boolean }) {
+  const products = await fetchPartnerAdsFeed(byhappymeFeedUrl(), byhappymeConfig.merchant, options)
   const template = byhappymeAffiliateTemplate()
 
   return products.map((product) => {

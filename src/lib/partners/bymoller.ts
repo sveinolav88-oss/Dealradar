@@ -24,8 +24,8 @@ export function byMollerAffiliateTemplate() {
   return process.env.BYMOLLER_PRODUCT_LINK_TEMPLATE || byMollerConfig.affiliateTemplate
 }
 
-export async function getByMollerDeals() {
-  const products = await fetchPartnerAdsFeed(byMollerFeedUrl(), byMollerConfig.merchant)
+export async function getByMollerDeals(options?: { fresh?: boolean }) {
+  const products = await fetchPartnerAdsFeed(byMollerFeedUrl(), byMollerConfig.merchant, options)
   const template = byMollerAffiliateTemplate()
 
   return products.map((product) => {

@@ -23,8 +23,8 @@ export function utefuglAffiliateTemplate() {
   return process.env.UTEFUGL_PRODUCT_LINK_TEMPLATE || utefuglConfig.affiliateTemplate
 }
 
-export async function getUtefuglDeals() {
-  const products = await fetchPartnerAdsFeed(utefuglFeedUrl(), utefuglConfig.merchant)
+export async function getUtefuglDeals(options?: { fresh?: boolean }) {
+  const products = await fetchPartnerAdsFeed(utefuglFeedUrl(), utefuglConfig.merchant, options)
   const template = utefuglAffiliateTemplate()
 
   return products.map((product) => {

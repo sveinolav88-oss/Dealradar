@@ -23,8 +23,8 @@ export function aktivVinterAffiliateTemplate() {
   return process.env.AKTIVVINTER_PRODUCT_LINK_TEMPLATE || aktivVinterConfig.affiliateTemplate
 }
 
-export async function getAktivVinterDeals() {
-  const products = await fetchPartnerAdsFeed(aktivVinterFeedUrl(), aktivVinterConfig.merchant)
+export async function getAktivVinterDeals(options?: { fresh?: boolean }) {
+  const products = await fetchPartnerAdsFeed(aktivVinterFeedUrl(), aktivVinterConfig.merchant, options)
   const template = aktivVinterAffiliateTemplate()
 
   return products.map((product) => {

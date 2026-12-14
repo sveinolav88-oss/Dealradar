@@ -23,8 +23,8 @@ export function dogsomeAffiliateTemplate() {
   return process.env.DOGSOME_PRODUCT_LINK_TEMPLATE || dogsomeConfig.affiliateTemplate
 }
 
-export async function getDogsomeDeals() {
-  const products = await fetchPartnerAdsFeed(dogsomeFeedUrl(), dogsomeConfig.merchant)
+export async function getDogsomeDeals(options?: { fresh?: boolean }) {
+  const products = await fetchPartnerAdsFeed(dogsomeFeedUrl(), dogsomeConfig.merchant, options)
   const template = dogsomeAffiliateTemplate()
 
   return products.map((product) => {

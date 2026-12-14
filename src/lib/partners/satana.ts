@@ -23,8 +23,8 @@ export function satanaAffiliateTemplate() {
   return process.env.SATANA_PRODUCT_LINK_TEMPLATE || satanaConfig.affiliateTemplate
 }
 
-export async function getSatanaDeals() {
-  const products = await fetchPartnerAdsFeed(satanaFeedUrl(), satanaConfig.merchant)
+export async function getSatanaDeals(options?: { fresh?: boolean }) {
+  const products = await fetchPartnerAdsFeed(satanaFeedUrl(), satanaConfig.merchant, options)
   const template = satanaAffiliateTemplate()
 
   return products.map((product) => {

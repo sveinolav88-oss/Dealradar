@@ -23,8 +23,8 @@ export function kuleSokkerAffiliateTemplate() {
   return process.env.KULESOKKER_PRODUCT_LINK_TEMPLATE || kuleSokkerConfig.affiliateTemplate
 }
 
-export async function getKuleSokkerDeals() {
-  const products = await fetchPartnerAdsFeed(kuleSokkerFeedUrl(), kuleSokkerConfig.merchant)
+export async function getKuleSokkerDeals(options?: { fresh?: boolean }) {
+  const products = await fetchPartnerAdsFeed(kuleSokkerFeedUrl(), kuleSokkerConfig.merchant, options)
   const template = kuleSokkerAffiliateTemplate()
 
   return products.map((product) => {

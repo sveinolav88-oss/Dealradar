@@ -21,8 +21,8 @@ export function solarCampAffiliateTemplate() {
   return process.env.PARTNER_ADS_PRODUCT_LINK_TEMPLATE || solarCampConfig.affiliateTemplate
 }
 
-export async function getSolarCampDeals() {
-  const products = await fetchPartnerAdsFeed(solarCampFeedUrl(), solarCampConfig.merchant)
+export async function getSolarCampDeals(options?: { fresh?: boolean }) {
+  const products = await fetchPartnerAdsFeed(solarCampFeedUrl(), solarCampConfig.merchant, options)
   const template = solarCampAffiliateTemplate()
 
   return products.map((product) => {

@@ -23,8 +23,8 @@ export function ritoHobbyAffiliateTemplate() {
   return process.env.RITO_HOBBY_PRODUCT_LINK_TEMPLATE || ritoHobbyConfig.affiliateTemplate
 }
 
-export async function getRitoHobbyDeals() {
-  const products = await fetchPartnerAdsFeed(ritoHobbyFeedUrl(), ritoHobbyConfig.merchant)
+export async function getRitoHobbyDeals(options?: { fresh?: boolean }) {
+  const products = await fetchPartnerAdsFeed(ritoHobbyFeedUrl(), ritoHobbyConfig.merchant, options)
   const template = ritoHobbyAffiliateTemplate()
 
   return products.map((product) => {

@@ -21,15 +21,17 @@ export async function GET(request: Request) {
   }
 
   try {
-    const result = await getAllPartnerDeals()
-    const snapshot = await persistDealSnapshot(result.deals)
+    const result = await getAllPartnerDeals({ fresh: true })
+    const snapshot = await persistDealSnapshot(result.candidates)
 
     return NextResponse.json({
       ok: true,
       generatedAt: new Date().toISOString(),
       feeds: result.successfulFeeds,
       feedErrors: result.errors,
-      dealsConsidered: result.deals.length,
+      priceHistory: result.priceHistory,
+      publishable: result.publishableCount,
+      dealsConsidered: result.candidates.length,
       ...snapshot,
     })
   } catch (error) {

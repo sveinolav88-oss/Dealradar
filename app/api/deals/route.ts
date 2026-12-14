@@ -1,63 +1,25 @@
 import { NextResponse } from 'next/server';
 import { demoDeals, getDemoScore } from '../../../lib/demo-deals';
-import { getSolarCampDeals } from '../../../src/lib/partners/solarcamp';
-import { getRitoHobbyDeals } from '../../../src/lib/partners/ritohobby';
-import { getBymollerDeals } from '../../../src/lib/partners/bymoller';
-import { getAktivVinterDeals } from '../../../src/lib/partners/aktivvinter';
-import { getDogsomeDeals } from '../../../src/lib/partners/dogsome';
-import { getByhappymeDeals } from '../../../src/lib/partners/byhappyme';
-import { getUtefuglDeals } from '../../../src/lib/partners/utefugl';
-import { getKuleSokkerDeals } from '../../../src/lib/partners/kulesokker';
-import { getSatanaDeals } from '../../../src/lib/partners/satana';
+import { getAllPartnerDeals } from '../../../src/lib/all-partner-deals';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
 
 export async function GET() {
-  const feeds = [
-    ['SolarCamp.no', getSolarCampDeals],
-    ['Ritohobby.no', getRitoHobbyDeals],
-    ['ByMoller NO', getBymollerDeals],
-    ['AktivVinter.no', getAktivVinterDeals],
-    ['Dogsome.no', getDogsomeDeals],
-    ['Byhappyme.com', getByhappymeDeals],
-    ['Utefugl.no', getUtefuglDeals],
-    ['Kule Sokker', getKuleSokkerDeals],
-    ['Satana.no', getSatanaDeals],
-  ] as const;
+  const result = await getAllPartnerDeals();
+  const products = result.successfulFeeds.reduce((sum, feed) => sum + feed.products, 0);
 
-  const results = await Promise.allSettled(feeds.map(([, loader]) => loader()));
-  const successfulFeeds: string[] = [];
-  const failedFeeds: { merchant: string; error: string }[] = [];
-  const allDeals: any[] = [];
-
-  results.forEach((result, index) => {
-    const merchant = feeds[index][0];
-    if (result.status === 'fulfilled') {
-      successfulFeeds.push(merchant);
-      allDeals.push(...result.value);
-    } else {
-      failedFeeds.push({
-        merchant,
-        error: result.reason instanceof Error ? result.reason.message : 'Unknown feed error',
-      });
-    }
-  });
-
-  const deals = allDeals
-    .filter((deal) => deal.publishable)
-    .sort((a, b) => (b.score?.score ?? 0) - (a.score?.score ?? 0))
-    .slice(0, 100);
-
-  if (successfulFeeds.length > 0) {
+  if (result.successfulFeeds.length > 0) {
     return NextResponse.json({
       source: 'partner-ads',
       generatedAt: new Date().toISOString(),
-      feeds: successfulFeeds,
-      failedFeeds,
-      products: allDeals.length,
-      publishable: deals.length,
-      deals,
+      feeds: result.successfulFeeds.map((feed) => feed.merchant),
+      feedStats: result.successfulFeeds,
+      failedFeeds: result.errors,
+      priceHistory: result.priceHistory,
+      products,
+      publishable: result.publishableCount,
+      deals: result.deals,
     }, { headers: { 'Cache-Control': 's-maxage=900, stale-while-revalidate=3600' } });
   }
 
@@ -72,7 +34,8 @@ export async function GET() {
   return NextResponse.json({
     source: 'demo-fallback',
     generatedAt: new Date().toISOString(),
-    failedFeeds,
+    failedFeeds: result.errors,
+    priceHistory: result.priceHistory,
     deals: demo,
   }, { status: 200, headers: { 'Cache-Control': 's-maxage=300, stale-while-revalidate=600' } });
 }
