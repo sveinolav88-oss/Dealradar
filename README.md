@@ -1,33 +1,61 @@
 # DealRadar
 
-**DealRadar.no** is a Norwegian affiliate-first deal discovery platform.
+**DealRadar.no** is a Norwegian affiliate deal site. It reads approved Partner-ads product feeds, scores them, and publishes only the offers that clear the bar.
 
-> **Core rule: no affiliate link = no DealRadar deal.**
+> **No affiliate link = no DealRadar deal.** Affiliate links are disclosed on the product page.
 
-## MVP
-- Affiliate product catalog
-- Price history
-- Evidence-based Deal Score
-- Search and categories
-- Mobile-first deal pages
-- Clear affiliate disclosure
-- Automated feed ingestion
-- Future price alerts
+## What is live
 
-## Architecture
+Nine Partner-ads programs are configured in `src/lib/partners/registry.ts`. Feeds use Danish/Norwegian tags (`<produkt>`, `<produktnavn>`, `<produktid>`) and are decoded as the encoding declared in the XML, usually ISO-8859-1. A response that is an error page, including ByMoller's `Fejl: Feedid findes ikke.`, is a failed feed even though it contains `<`.
 
-`Affiliate networks → approved product feeds → product database → price history → deal scoring → published deals → affiliate click`
+`/deals` shows the strongest publishable offers (at most 100). Product URLs are `/deals/{merchant}/{name}--{id}`. Older `/deals/{slug}?id=` links redirect there. `/kategorier` lists the categories those deals fall into.
+
+Without price history, Deal Score can just clear the publish line of 65 when the shop's own before-price is about 33% above the current price. A before-price more than 8× the current price is ignored, so a broken feed price cannot publish a deal by itself. When `DATABASE_URL` is set, `/deals` and product pages recompute the score from stored observations and fall back to the before-price if the database is down. The cron at 03:00 UTC (`/api/cron/ingest-prices`) stores up to 400 in-stock offers per run, refreshing tracked products first.
+
+Shop buttons go through `/api/out`, which records a click when the database is available and redirects only to a Partner-ads `klikbanner.php` URL (or a host in `AFFILIATE_REDIRECT_HOSTS`). The link `uid` is `{PARTNER_ADS_UID_PREFIX}-{merchant}-{productId}`.
+
+Vercel Web Analytics is mounted in the root layout. Enable it in the Vercel project. It does not need an environment variable.
 
 ## Stack
 
-Next.js / TypeScript / PostgreSQL / Vercel
+Next.js 16 / TypeScript / PostgreSQL (Supabase) / Vercel. Apply `db/schema.sql` before the cron or click log will do anything.
 
-## Current status
+## Scripts
 
-Live Partner-ads feeds are published on `/deals`. A product is only shown when it has a real affiliate link and passes Deal Score.
+```bash
+npm ci
+npm test
+npm run typecheck
+npm run lint
+npm run dev
+npm run build
+```
 
-## Tracking
+Postgres integration tests run only when `DATABASE_URL` is set. `npm test` skips them otherwise.
 
-Shop buttons go through `/api/out`. The route records the click when `DATABASE_URL` is set, then redirects only to a Partner-ads `klikbanner.php` URL, or to a host listed in `AFFILIATE_REDIRECT_HOSTS`. Each link carries a Partner-ads `uid` shaped as `{PARTNER_ADS_UID_PREFIX}-{merchant}-{productId}` so the same value can be reused as an Adtraction EPI later.
+## Environment
 
-Vercel Web Analytics is included in the layout. Enable it on the Vercel project. It does not need its own environment variable.
+Copy `.env.example`. Set these in Vercel before relying on the corresponding feature:
+
+| Variable | Required for |
+| --- | --- |
+| `CRON_SECRET` | The daily price cron. Vercel Cron must send `Authorization: Bearer <secret>`. |
+| `DATABASE_URL` | Price history and click storage. Pages keep working without it. |
+| `DATABASE_SSL` | Set to `false` for local Postgres. Leave unset on Supabase. |
+| `ADMIN_PASSWORD` | `/admin` and `/api/partner-ads/preview`. Both stay locked if this is empty. |
+| `ADMIN_USER` | Basic-auth user. Defaults to `admin`. |
+| `PARTNER_ADS_UID_PREFIX` | Optional. Defaults to `dealradar`. |
+| `AFFILIATE_REDIRECT_HOSTS` | Optional extra redirect hosts for a future network such as Adtraction. |
+| `PARTNER_ADS_FEED_URL` and `*_FEED_URL` | Optional overrides. The registry already has the approved feed URLs. |
+| `ADTRACTION_API_TOKEN` | Unused until an Adtraction feed is added. |
+
+Do not commit real values.
+
+## Owner actions
+
+- ByMoller feed id `245` is rejected by Partner-ads (`Fejl: Feedid findes ikke.`). Replace `feedId` / `feedUrl` in the registry, or set `BYMOLLER_FEED_URL`, after Partner-ads issues a valid id. The code will not invent one.
+- Create the Supabase schema from `db/schema.sql` and set `DATABASE_URL` plus `CRON_SECRET` so history and clicks persist. The product upsert matches the partial unique index on `products.external_id`.
+- Set `ADMIN_PASSWORD` (and optionally `ADMIN_USER`) or `/admin` and the feed preview stay closed.
+- Turn on Vercel Web Analytics in the project settings.
+- Kule Sokker's feed contains PIM test rows. Those names are dropped and are not published.
+- SolarCamp currently has no gap between `nypris` and `glpris`, so that feed can be healthy and still contribute zero deals.

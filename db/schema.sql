@@ -25,6 +25,7 @@ create table if not exists products (
 );
 
 create unique index if not exists products_ean_unique on products(ean) where ean is not null;
+-- Partial index. persistDealSnapshot must use ON CONFLICT (external_id) WHERE external_id IS NOT NULL.
 create unique index if not exists products_external_id_unique on products(external_id) where external_id is not null;
 
 create table if not exists offers (

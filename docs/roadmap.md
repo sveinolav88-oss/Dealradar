@@ -10,17 +10,18 @@
 
 ## Phase 2 — live data
 - [ ] Adtraction channel approval
-- [ ] First advertiser approvals
-- [ ] Product feed importer
-- [ ] Product normalization by EAN/GTIN
-- [ ] Price history collection
-- [ ] Automated score calculation
-- [ ] First real affiliate deals
+- [x] Partner-ads programs connected (ByMoller feed id still needs a fix in Partner-ads)
+- [x] Product feed importer for Partner-ads
+- [x] EAN/GTIN captured when the feed sends one
+- [x] Price history collection via the 03:00 UTC cron (needs `DATABASE_URL`)
+- [x] Automated score calculation, with feed-only fallback
+- [x] First real affiliate deals on `/deals`
 
 ## Phase 3 — growth
-- [ ] SEO product/category pages
-- [ ] Analytics and affiliate EPI attribution
-- [ ] Deal performance dashboard
+- [x] SEO product URLs and category pages
+- [x] Vercel Web Analytics, Partner-ads `uid`, and outbound click log
+- [x] Admin feed and click summary at `/admin`
+- [ ] Revenue / EPI performance once Adtraction or Partner-ads conversion exports exist
 - [ ] Automated social creatives
 - [ ] Paid traffic experiments
 
