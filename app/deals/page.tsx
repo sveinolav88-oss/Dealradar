@@ -16,6 +16,7 @@ function slugify(value: string) {
 }
 
 export const dynamic = 'force-dynamic';
+export const maxDuration = 60;
 
 export default async function DealsPage({ searchParams }: { searchParams: Promise<{ q?: string; category?: string; sort?: string }> }) {
   const [result, params] = await Promise.all([getAllPartnerDeals(), searchParams]);
@@ -53,7 +54,7 @@ export default async function DealsPage({ searchParams }: { searchParams: Promis
         <button type="submit">Filtrer</button>
       </form>
 
-      {result.errors.length > 0 && <div className="data-note"><div className="data-note-icon">!</div><div><h2>Noen produktfeeds svarer ikke akkurat nå.</h2><p>{result.errors.map((error) => error.merchant).join(', ')} er midlertidig utilgjengelig. De andre feedene fortsetter å fungere.</p></div></div>}
+      {result.errors.length > 0 && <div className="data-note"><div className="data-note-icon">!</div><div><h2>Noen produktfeeds svarer ikke.</h2>{result.errors.map((error) => <p key={error.merchant}><strong>{error.merchant}:</strong> {error.error}</p>)}<p>En feed som svarer med en feilmelding regnes ikke som aktiv. De andre feedene fortsetter å fungere.</p></div></div>}
       {publishable.length === 0 ? <div className="data-note"><div className="data-note-icon">✦</div><div><h2>Ingen produkter passerer filtrene.</h2><p>Prøv et annet søk eller fjern kategorifilteret. DealRadar viser heller færre produkter enn å fylle siden med svake tilbud.</p></div></div> : <><div className="result-meta"><span>{publishable.length} deal{publishable.length === 1 ? '' : 's'} funnet</span>{query || category ? <Link href="/deals">Nullstill filtre ×</Link> : <span>Sortert etter {sort === 'score' ? 'Deal Score' : sort === 'discount' ? 'prisfall' : 'pris'}</span>}</div><div className="deal-grid">{publishable.map((deal) => {
         const discount = deal.referencePrice ? Math.round((1 - deal.currentPrice / deal.referencePrice) * 100) : 0;
         const slug = slugify(deal.name) || deal.id;

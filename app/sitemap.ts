@@ -2,6 +2,7 @@ import type { MetadataRoute } from 'next';
 import { getAllPartnerDeals } from '../src/lib/all-partner-deals';
 
 export const dynamic = 'force-dynamic';
+export const maxDuration = 60;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const base = 'https://dealradar.no';

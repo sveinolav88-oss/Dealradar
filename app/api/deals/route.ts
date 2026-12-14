@@ -11,7 +11,7 @@ import { getKuleSokkerDeals } from '../../../src/lib/partners/kulesokker';
 import { getSatanaDeals } from '../../../src/lib/partners/satana';
 
 export const dynamic = 'force-dynamic';
-export const revalidate = 0;
+export const maxDuration = 60;
 
 export async function GET() {
   const feeds = [
