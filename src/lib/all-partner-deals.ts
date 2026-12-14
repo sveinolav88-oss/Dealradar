@@ -1,31 +1,11 @@
-import { getSolarCampDeals } from './partners/solarcamp'
-import { getRitoHobbyDeals } from './partners/ritohobby'
-import { getByMollerDeals } from './partners/bymoller'
-import { getAktivVinterDeals } from './partners/aktivvinter'
-import { getDogsomeDeals } from './partners/dogsome'
-import { getByhappymeDeals } from './partners/byhappyme'
-import { getUtefuglDeals } from './partners/utefugl'
-import { getKuleSokkerDeals } from './partners/kulesokker'
-import { getSatanaDeals } from './partners/satana'
 import { externalProductId, referenceDiscount, selectIngestionCandidates } from './ingestion'
 import { loadPriceHistory, loadTrackedExternalIds } from './price-history'
+import { loadPartnerFeed, partnerPrograms } from './partners/registry'
 import { scorePartnerProduct } from './score-product'
 
 const CACHE_TTL_MS = 15 * 60 * 1000
 
-const partnerLoaders = [
-  { merchant: 'SolarCamp.no', load: getSolarCampDeals },
-  { merchant: 'Ritohobby.no', load: getRitoHobbyDeals },
-  { merchant: 'ByMoller NO', load: getByMollerDeals },
-  { merchant: 'AktivVinter.no', load: getAktivVinterDeals },
-  { merchant: 'Dogsome.no', load: getDogsomeDeals },
-  { merchant: 'Byhappyme.com', load: getByhappymeDeals },
-  { merchant: 'Utefugl.no', load: getUtefuglDeals },
-  { merchant: 'Kule Sokker', load: getKuleSokkerDeals },
-  { merchant: 'Satana.no', load: getSatanaDeals },
-] as const
-
-type LoadedProduct = Awaited<ReturnType<(typeof partnerLoaders)[number]['load']>>[number]
+type LoadedProduct = Awaited<ReturnType<typeof loadPartnerFeed>>[number]
 type ScoredProduct = ReturnType<typeof scorePartnerProduct<LoadedProduct>>
 
 export type PartnerCatalog = {
@@ -62,12 +42,12 @@ export function getAllPartnerDeals(options?: { fresh?: boolean }) {
 }
 
 async function loadAll(options?: { fresh?: boolean }): Promise<PartnerCatalog> {
-  const results = await Promise.allSettled(partnerLoaders.map((partner) => partner.load({ fresh: options?.fresh })))
+  const results = await Promise.allSettled(partnerPrograms.map((program) => loadPartnerFeed(program, { fresh: options?.fresh })))
   const collected: { merchant: string; products: LoadedProduct[] }[] = []
   const errors: { merchant: string; error: string }[] = []
 
   results.forEach((result, index) => {
-    const merchant = partnerLoaders[index].merchant
+    const merchant = partnerPrograms[index].merchant
     if (result.status === 'fulfilled') collected.push({ merchant, products: result.value })
     else errors.push({ merchant, error: result.reason instanceof Error ? result.reason.message : 'Ukjent feed-feil' })
   })
@@ -95,7 +75,7 @@ async function loadAll(options?: { fresh?: boolean }): Promise<PartnerCatalog> {
       publishable: feed.products.filter((product) => product.publishable).length,
     })),
     errors,
-    partnerCount: partnerLoaders.length,
+    partnerCount: partnerPrograms.length,
     priceHistory: databaseChecked ? 'database' : 'unavailable',
     candidates: selectIngestionCandidates(scored, tracked ?? new Set()),
   }

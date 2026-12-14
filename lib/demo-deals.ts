@@ -1,4 +1,4 @@
-import { calculateDealScore } from './deal-score';
+import { calculateDealScore, type PricePoint } from '../src/lib/deal-engine';
 
 export type DemoDeal = {
   slug: string;
@@ -25,6 +25,22 @@ export const demoDeals: DemoDeal[] = [
 
 export function getDemoDeal(slug: string) { return demoDeals.find((deal) => deal.slug === slug); }
 
+function series(price: number, days: number, newestDaysAgo: number): PricePoint[] {
+  return Array.from({ length: days }, (_, index) => ({
+    price,
+    observedAt: new Date(Date.now() - (newestDaysAgo + days - 1 - index) * 86400000).toISOString(),
+  }));
+}
+
 export function getDemoScore(deal: DemoDeal) {
-  return calculateDealScore({ currentPrice: deal.price, referencePrice: deal.referencePrice, lowestPrice30d: deal.lowestPrice30d, lowestPrice90d: deal.lowestPrice90d, competitorLowestPrice: deal.competitorLowestPrice, inStock: deal.stock === 'in_stock' });
+  const history30 = series(deal.lowestPrice30d, 10, 0);
+  const history90 = [...series(deal.lowestPrice90d, 20, 40), ...history30];
+  return calculateDealScore({
+    currentPrice: deal.price,
+    referencePrice: deal.referencePrice,
+    history30,
+    history90,
+    competitorPrices: [deal.competitorLowestPrice],
+    inStock: deal.stock === 'in_stock',
+  });
 }
