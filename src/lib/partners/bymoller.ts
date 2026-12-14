@@ -1,4 +1,5 @@
 import { buildPartnerAdsAffiliateUrl, fetchPartnerAdsFeed } from '../partner-ads'
+import { dealUid } from '../outbound'
 import { calculateDealScore } from '../deal-engine'
 
 /** Approved Partner-ads program: ByMoller NO (program 12717). */
@@ -36,7 +37,7 @@ export async function getByMollerDeals(options?: { fresh?: boolean }) {
     })
 
     const affiliateUrl = product.productUrl
-      ? buildPartnerAdsAffiliateUrl(template, product.productUrl, `dealradar-${product.id}`)
+      ? buildPartnerAdsAffiliateUrl(template, product.productUrl, dealUid(product.merchant, product.id))
       : null
 
     return {

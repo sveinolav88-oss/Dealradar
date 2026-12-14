@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 import DealStyles from '../deal-styles';
 import { getAllPartnerDeals } from '../../../src/lib/all-partner-deals';
+import { outboundHref } from '../../../src/lib/outbound';
 
 const money = new Intl.NumberFormat('nb-NO', { style: 'currency', currency: 'NOK', maximumFractionDigits: 0 });
 
@@ -148,7 +149,7 @@ export default async function DealDetail({
 
         <div className="purchase-box">
           <div><span className="section-kicker">AKTIV PARTNER</span><strong>{deal.merchant}</strong><small>Prisen kan endres hos butikken. Sjekk alltid pris og lagerstatus før kjøp.</small></div>
-          {deal.affiliateUrl ? <a className="buy-cta" href={deal.affiliateUrl} target="_blank" rel="nofollow sponsored noopener">Se deal hos {deal.merchant} →</a> : null}
+          {deal.affiliateUrl ? <a className="buy-cta" href={outboundHref({ affiliateUrl: deal.affiliateUrl, merchant: deal.merchant, productId: deal.id })} target="_blank" rel="nofollow sponsored noopener">Se deal hos {deal.merchant} →</a> : null}
         </div>
 
         <div className="affiliate-note"><strong>Affiliate-lenke</strong><span>DealRadar kan få provisjon hvis du handler via denne lenken. Det påvirker ikke prisen din. Vi merker affiliate-lenker tydelig.</span></div>

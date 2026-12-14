@@ -57,3 +57,16 @@ create table if not exists deal_scores (
   reasons jsonb not null default '[]'::jsonb,
   calculated_at timestamptz not null default now()
 );
+
+create table if not exists click_events (
+  id bigserial primary key,
+  uid text,
+  merchant text,
+  product_id text,
+  affiliate_url text not null,
+  referrer text,
+  clicked_at timestamptz not null default now()
+);
+
+create index if not exists click_events_uid on click_events (uid, clicked_at desc);
+create index if not exists click_events_clicked_at on click_events (clicked_at desc);
