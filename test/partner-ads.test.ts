@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
-import { calculateDealScore } from '../src/lib/deal-engine.ts'
+import { calculateDealScore } from '../src/lib/deal-engine'
 import {
   buildPartnerAdsAffiliateUrl,
   decodeFeedXml,
@@ -9,7 +9,7 @@ import {
   parsePartnerAdsXml,
   parsePrice,
   partnerAdsFeedError,
-} from '../src/lib/partner-ads.ts'
+} from '../src/lib/partner-ads'
 
 const aktivvinter = readFileSync(new URL('./fixtures/aktivvinter.xml', import.meta.url), 'utf8')
 const kulesokker = readFileSync(new URL('./fixtures/kulesokker.xml', import.meta.url), 'utf8')

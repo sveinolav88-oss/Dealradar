@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server'
 import { isAdminAuthorized, unauthorizedResponse } from './src/lib/admin-auth'
 
-export function middleware(request: NextRequest) {
+export function proxy(request: NextRequest) {
   if (isAdminAuthorized(request.headers.get('authorization'))) return NextResponse.next()
   return unauthorizedResponse()
 }

@@ -1,10 +1,11 @@
+import Link from 'next/link';
 export default function Personvern() {
   return <main style={{maxWidth:800,margin:'80px auto',padding:'0 24px',fontFamily:'Arial,sans-serif',lineHeight:1.7}}>
-    <a href="/">← Til DealRadar</a>
+    <Link href="/">← Til DealRadar</Link>
     <h1>Personvern</h1>
-    <p>DealRadar er under lansering. Vi samler ikke inn personopplysninger gjennom nettsiden uten at du aktivt gir oss dem.</p>
+    <p>DealRadar viser deals fra godkjente partnerprogrammer. Vi ber ikke om konto, navn eller e-post for å bruke siden.</p>
     <h2>Affiliate-lenker</h2>
-    <p>Når DealRadar er koblet til godkjente affiliate-partnere, kan klikk og kjøp spores av partnernettverket slik at DealRadar kan motta provisjon. Dette påvirker ikke prisen du betaler.</p>
+    <p>Lenker til butikkene er affiliate-lenker. Klikk og kjøp kan spores av partnernettverket slik at DealRadar kan motta provisjon. Dette påvirker ikke prisen du betaler.</p>
     <h2>Analyse</h2>
     <p>DealRadar bruker Vercel Web Analytics for å se samlet trafikk på nettstedet. Verktøyet er satt opp uten reklameinformasjonskapsler.</p>
     <h2>Affiliate-klikk</h2>

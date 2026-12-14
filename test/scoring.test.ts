@@ -6,6 +6,17 @@ import { scorePartnerProduct } from '../src/lib/score-product'
 
 const affiliateUrl = 'https://www.partner-ads.com/no/klikbanner.php?partnerid=1&bannerid=2&htmlurl=https%3A%2F%2Fshop.example%2Fp'
 
+test('extreme shop before-prices are not treated as evidence', () => {
+  const scored = scorePartnerProduct({
+    affiliateUrl,
+    currentPrice: 508,
+    referencePrice: 9849,
+    inStock: true,
+  }, undefined, false)
+  assert.equal(scored.publishable, false)
+  assert.equal(scored.score.score < 65, true)
+})
+
 test('stored history can publish a product the shop before-price cannot', () => {
   const product = {
     affiliateUrl,
