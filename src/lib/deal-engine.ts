@@ -21,6 +21,15 @@ const lowest = (points: PricePoint[] = []) => points.length ? Math.min(...points
 const average = (points: PricePoint[] = []) => points.length ? points.reduce((s, p) => s + p.price, 0) / points.length : null
 const uniqueDays = (points: PricePoint[] = []) => new Set(points.map(p => p.observedAt.slice(0, 10))).size
 
+/** Three different days is the minimum before a numeric Deal Score is shown. */
+export function countHistoryDays(points: PricePoint[] | undefined) {
+  return uniqueDays(points)
+}
+
+export function hasEnoughPriceHistory(points: PricePoint[] | undefined) {
+  return countHistoryDays(points) >= 3
+}
+
 export function calculateDealScore(input: DealInput): DealScore {
   const { currentPrice } = input
   if (!Number.isFinite(currentPrice) || currentPrice <= 0) {
@@ -66,7 +75,6 @@ export function calculateDealScore(input: DealInput): DealScore {
   if (below30Low && hasUsefulHistory) reasons.push('Lavere enn registrert 30-dagers lavestepris')
   else if (at90Low && hasUsefulHistory) reasons.push('På eller nær registrert 90-dagers lavestepris')
   if (competitorDiscount >= 5) reasons.push(`${Math.round(competitorDiscount)}% under laveste konkurrentpris`)
-  if (!hasUsefulHistory) reasons.push('Begrenset prishistorikk – vurderingen blir mer forsiktig')
   if (input.inStock === false) reasons.push('Utsolgt akkurat nå')
   if (!reasons.length) reasons.push('Ikke nok dokumentasjon på et tydelig prisfortrinn')
 

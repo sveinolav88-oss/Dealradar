@@ -34,6 +34,10 @@ export function categoryPath(category: string) {
   return `/kategorier/${categorySlug(category)}`
 }
 
+export function shopPath(merchant: string) {
+  return `/butikker/${merchantSlug(merchant)}`
+}
+
 /** Old category slugs from before æ/ø/å were transliterated. Permanent redirects keep them alive. */
 export function legacyCategoryRedirects() {
   return [

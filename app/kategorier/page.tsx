@@ -1,31 +1,37 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import DealStyles from '../deals/deal-styles';
+import { SiteFooter } from '../components/site-footer';
+import { SiteHeader } from '../components/site-header';
 import { getPublishedCatalog } from '../../src/lib/published-catalog';
-import { CATALOG_CATEGORIES } from '../../src/lib/categories';
+import { categoriesWithDeals, categoryCopy } from '../../src/lib/category-copy';
+import { prepareCatalog } from '../../src/lib/present-deals';
 import { categoryPath } from '../../src/lib/urls';
 
 export const metadata: Metadata = {
   title: 'Kategorier',
-  description: 'Bla i deal-kategorier fra aktive partnerfeeds.',
+  description: 'Bla i kategorier som har tilbud akkurat nå. Tomme kategorier vises ikke her.',
   alternates: { canonical: '/kategorier' },
-  openGraph: { title: 'Kategorier', description: 'Bla i deal-kategorier hos DealRadar.', url: '/kategorier', locale: 'nb_NO' },
+  openGraph: { title: 'Kategorier', description: 'Kategorier med publiserte tilbud hos DealRadar.', url: '/kategorier', locale: 'nb_NO' },
 };
 
 export const revalidate = 300;
 
 export default async function CategoriesPage() {
   const result = await getPublishedCatalog();
-  const counts = new Map<string, number>(CATALOG_CATEGORIES.map((category) => [category, 0]));
-  for (const deal of result.catalog) counts.set(deal.category, (counts.get(deal.category) ?? 0) + 1);
-  const categories = [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'nb'));
+  const catalog = prepareCatalog(result.catalog);
+  const categories = categoriesWithDeals(catalog).map((name) => ({
+    name,
+    count: catalog.filter((deal) => deal.category === name).length,
+  })).sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, 'nb'));
 
   return <><DealStyles /><main className="deals-page">
-    <header className="deals-header"><Link href="/" className="deals-brand"><span className="brandmark">◉</span>DealRadar</Link><div className="deals-nav"><Link href="/deals">Alle deals</Link><Link href="/kategorier">Kategorier</Link></div></header>
+    <SiteHeader />
     <section className="deal-list-wrap">
-      <div className="deal-list-head"><div><span className="section-kicker">LIVE</span><h2>Kategorier akkurat nå</h2></div></div>
-      <p style={{ color: '#687586', maxWidth: 640 }}>Kategoriene er faste grupper. Når en feed sender produktnavnet som kategori, plasseres varen ut fra navn, merke og butikk.</p>
-      {categories.length === 0 ? <div className="data-note"><div className="data-note-icon">✦</div><div><h2>Ingen kategorier ennå.</h2><p>Når feeds har publiserbare deals, vises kategoriene her.</p></div></div> : <div className="deal-grid">{categories.map(([name, count]) => <Link className="deal-card" href={categoryPath(name)} key={name}><div className="deal-body"><div className="deal-meta"><span>Kategori</span><strong>{count}</strong></div><h3>{name}</h3><div className="deal-footer"><span>{count === 1 ? '1 deal' : `${count} deals`}</span><span>Se kategori →</span></div></div></Link>)}</div>}
+      <div className="deal-list-head"><div><span className="section-kicker">LIVE</span><h1>Kategorier akkurat nå</h1></div></div>
+      <p className="listing-intro">Her er kategoriene som har tilbud nå. Tomme kategorier er skjult til det kommer varer, men de gamle adressene virker fortsatt.</p>
+      {categories.length === 0 ? <div className="data-note"><div className="data-note-icon">✦</div><div><h2>Ingen kategorier med deals ennå.</h2><p>Når det finnes publiserte tilbud, vises kategoriene her.</p></div></div> : <div className="deal-grid">{categories.map(({ name, count }) => <Link className="deal-card" href={categoryPath(name)} key={name}><div className="deal-body"><div className="deal-meta"><span>Kategori</span><strong>{count}</strong></div><h3>{categoryCopy(name).title}</h3><div className="deal-footer"><span>{count === 1 ? '1 deal' : `${count} deals`}</span><span>Se kategori →</span></div></div></Link>)}</div>}
     </section>
+    <SiteFooter />
   </main></>;
 }

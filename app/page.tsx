@@ -1,79 +1,170 @@
 import Link from 'next/link';
-import { CATALOG_CATEGORIES } from '../src/lib/categories';
+import DealStyles from './deals/deal-styles';
+import { DealCard } from './deals/deal-card';
+import { SiteFooter } from './components/site-footer';
+import { SiteHeader } from './components/site-header';
+import { getPublishedCatalog } from '../src/lib/published-catalog';
+import { categoriesWithDeals } from '../src/lib/category-copy';
+import { prepareCatalog } from '../src/lib/present-deals';
+import { selectDiverseDeals } from '../src/lib/ranking';
 import { organizationJsonLd, websiteJsonLd } from '../src/lib/seo';
 import { categoryPath } from '../src/lib/urls';
 
+const categoryIcons: Record<string, string> = {
+  'Vintersport': '❄',
+  'Klær og sko': '👕',
+  'Friluft og tur': '⛰',
+  'Sport og trening': '🏃',
+  'Baby og barn': '👶',
+  'Hjem og hage': '🏡',
+  'Hobby og leker': '✂',
+  'Dyr': '🐾',
+  'Skjønnhet og personlig pleie': '✦',
+  'Elektronikk': '💻',
+  'Annet': '·',
+};
+
 const featureIcons = [
-  { icon: '↗', title: 'Prishistorikk', text: 'Vi ser på utviklingen – ikke bare førprisen.' },
-  { icon: '%', title: 'Reelle prisfall', text: 'Rabatten må faktisk være interessant.' },
-  { icon: '◈', title: 'Sammenligning', text: 'Vi sammenligner tilgjengelige priser.' },
-  { icon: '✓', title: 'Tydelig merking', text: 'Affiliate-lenker skal alltid merkes.' },
+  { icon: '↗', title: 'Prishistorikk', text: 'Scoren vises først når vi har sett prisen over flere dager.' },
+  { icon: '%', title: 'Oppgitt førpris', text: 'Uten historikk viser vi rabatten mot butikkens eget tall.' },
+  { icon: '◈', title: 'Sammenligning', text: 'Samme vare hos flere butikker blir ett kort når vi er sikre.' },
+  { icon: '✓', title: 'Tydelig merking', text: 'Knappen til butikken er merket som annonselenke.' },
 ];
 
 const steps = [
-  { n: '01', icon: '⌕', title: 'Vi følger prisene', text: 'Produkt- og prisdata hentes fra godkjente partnerkilder når feedene er aktive.' },
-  { n: '02', icon: '◉', title: 'Vi analyserer', text: 'Prisfall vurderes mot historikk, normalpris, konkurrenter og tilgjengelighet.' },
-  { n: '03', icon: '✦', title: 'Vi lager en score', text: 'DealRadar Score fra 0–100 gjør det raskere å se hvor interessant et tilbud er.' },
-  { n: '04', icon: '✓', title: 'Du velger selv', text: 'Vi sender deg videre til butikken. Du bestemmer om du vil kjøpe.' },
+  { n: '01', icon: '⌕', title: 'Vi henter prisene', text: 'Produkt og pris kommer fra partnerbutikker vi har avtale med.' },
+  { n: '02', icon: '◉', title: 'Vi venter på historikk', text: 'Et tall for Deal Score krever minst tre dager med egne observasjoner.' },
+  { n: '03', icon: '✦', title: 'Du ser forskjellen', text: 'Nye varer merkes «Ny». Da er prosenten rabatt mot oppgitt førpris.' },
+  { n: '04', icon: '✓', title: 'Du velger selv', text: '«Til butikken» er en annonselenke. Du bestemmer om du vil kjøpe.' },
 ];
 
 const faqs = [
-  ['Hva er DealRadar?', 'DealRadar er en norsk sammenligningstjeneste som skal gjøre det enklere å finne reelle prisfall og gode kjøp.'],
-  ['Hvordan avgjør dere om en deal er god?', 'Vi ser på flere datapunkter, blant annet prisutvikling, normalpris, konkurrentpriser og tilgjengelighet. Målet er å unngå å kalle et tilbud godt bare fordi en butikk viser en høy førpris.'],
-  ['Koster det noe å bruke DealRadar?', 'Nei. DealRadar skal være gratis for brukeren.'],
-  ['Tjener DealRadar penger på kjøp?', 'Enkelte lenker kan være affiliate-lenker. Da kan vi få provisjon hvis du handler via lenken. Dette skal alltid være tydelig merket.'],
+  ['Hva er DealRadar?', 'DealRadar er et uavhengig norsk prosjekt som viser tilbud fra nettbutikker og prøver å si ifra når en førpris ikke er nok til å kalle noe en god deal.'],
+  ['Hvordan avgjør dere om en deal er god?', 'Når vi har sett prisen på minst tre dager, får varen en Deal Score. Før det viser vi rabatten mot butikkens oppgitte førpris og merker kortet som nytt. Et høyt prosenttall alene er ikke bevis på en lav pris.'],
+  ['Koster det noe å bruke DealRadar?', 'Nei. DealRadar er gratis å bruke, og det er ingen abonnement.'],
+  ['Tjener DealRadar penger på kjøp?', 'Ja. Lenken «Til butikken» er en annonselenke. Handler du etter å ha klikket, kan vi få provisjon. Det koster ikke ekstra for deg, og lenken er merket.'],
 ];
 
-export default function Home() {
+export const revalidate = 300;
+
+export default async function Home() {
+  const result = await getPublishedCatalog();
+  const catalog = prepareCatalog(result.catalog);
+  const deals = selectDiverseDeals(catalog, 12);
+  const categories = categoriesWithDeals(catalog);
+
   return (
     <div className="site">
+      <DealStyles />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationJsonLd()) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteJsonLd()) }} />
-      <nav className="nav">
-        <a className="brand" href="#top" aria-label="DealRadar hjem"><span className="brandmark">◉</span><span>DealRadar</span></a>
-        <div className="navlinks"><Link href="/deals" className="nav-deals">Deals <span>→</span></Link><a href="#how">Slik fungerer det</a><Link href="/kategorier">Kategorier</Link><a href="#score">Deal Score</a><a href="#about">Om oss</a></div>
-        <Link className="nav-cta" href="/deals"><span>✦</span> Se dagens deals</Link>
-      </nav>
+      <SiteHeader overlay />
 
-      <header className="hero" id="top">
-        <div className="hero-inner">
-          <div className="hero-copy">
-            <span className="eyebrow">DEALRADAR · LIVE DEALS</span>
-            <h1>Ikke stol på<br /><span>førprisen.</span></h1>
-            <p>Vi bygger DealRadar for én ting: å finne ut om et tilbud faktisk er en god deal. Prisdata, historikk og sammenligning samles i én enkel vurdering.</p>
-            <div className="features">{featureIcons.map((f, i) => <div className="feature" key={f.title}><span className={`feature-icon fi-${i}`}>{f.icon}</span><strong>{f.title}</strong><small>{f.text}</small></div>)}</div>
-            <div className="hero-actions"><Link className="primary-cta" href="/deals"><span>✦</span> Se ekte deals nå</Link><a className="secondary-cta" href="#how">Slik fungerer det ↓</a></div>
-            <span className="cta-note">Gratis å bruke · ingen skjulte abonnement</span>
+      <header className="hero hero-compact" id="top">
+        <div className="hero-lead">
+          <span className="eyebrow">DEALRADAR · LIVE DEALS</span>
+          <h1>Ikke stol på<br /><span>førprisen.</span></h1>
+          <p>DealRadar viser tilbud fra norske nettbutikker og skiller en dokumentert lav pris fra en rabatt butikken selv har satt. Annonselenkene er merket, og siden er gratis å bruke.</p>
+          <div className="hero-actions">
+            <Link className="primary-cta" href="/deals"><span>✦</span> Se alle deals</Link>
+            <Link className="secondary-cta" href="/slik-fungerer-det">Slik fungerer det</Link>
           </div>
-
-          <div className="deal-visual" aria-label="Eksempel på DealRadar Score">
-            <div className="visual-glow"></div><div className="radar-grid"></div>
-            <div className="deal-head"><span>EKSEMPEL · IKKE EN EKTE DEAL</span><b>94<em>/100</em></b><div className="stars">★ ★ ★ ★ ◐</div></div>
-            <div className="headphone"><div className="ear ear-left"></div><div className="band"></div><div className="ear ear-right"></div></div>
-            <div className="price-box"><small>NÅ</small><strong>1 990 kr</strong><del>Eksempel før 2 990 kr</del><mark>−33%</mark></div>
-            <div className="checks"><div>◉ Lav pris mot historikk <b>✓</b></div><div>◉ Under beregnet normalpris <b>✓</b></div><div>◉ Tydelig prisfall <b>✓</b></div><div>◉ Tilgjengelig hos partner <b>✓</b></div></div>
-            <div className="mini-chart"><svg viewBox="0 0 260 100" role="img" aria-label="Eksempel på prisutvikling"><polyline points="5,18 35,27 60,25 84,40 110,34 135,52 160,47 185,67 210,72 240,84" fill="none" stroke="currentColor" strokeWidth="3"/><circle cx="240" cy="84" r="5" fill="currentColor"/></svg><span>90d&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;30d&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Nå</span></div>
-            <div className="visual-label">Slik kan en deal vurderes</div>
-          </div>
+          <span className="cta-note">Gratis å bruke · ingen skjulte abonnement</span>
         </div>
-        <div className="trust-strip"><span><i>01</i> Pris først</span><span><i>02</i> Historikk</span><span><i>03</i> Sammenligning</span><span><i>04</i> Tydelig merking</span><span><i>05</i> Ingen falske tilbud</span></div>
       </header>
 
+      <section className="home-deals" aria-labelledby="home-deals-title">
+        <div className="home-deals-head">
+          <div>
+            <span className="section-kicker">AKKURAT NÅ</span>
+            <h2 id="home-deals-title">Sterkeste deals nå</h2>
+            <p>Samme rekkefølge som på deals-siden: høyest rangert først, maks to kort på rad fra samme butikk.</p>
+          </div>
+          <Link className="primary-cta" href="/deals">Se alle deals</Link>
+        </div>
+        {deals.length === 0 ? (
+          <p className="home-empty">Ingen deals å vise akkurat nå. Kom tilbake om litt, eller se butikkene vi følger.</p>
+        ) : (
+          <div className="deal-grid">{deals.map((deal) => <DealCard deal={deal} key={`${deal.merchant}-${deal.id}`} />)}</div>
+        )}
+      </section>
+
       <main>
-        <section className="how" id="how"><div className="section-title"><span>SLIK FUNGERER DET</span><h2>Fra prisfall til Deal Score</h2><p>En enkel prosess bygget for å gjøre tilbud lettere å forstå.</p></div><div className="steps">{steps.map((s, i) => <div className="step" key={s.n}><div className={`step-icon si-${i}`}>{s.icon}</div><small>{s.n}</small><h3>{s.title}</h3><p>{s.text}</p>{i < 3 && <div className="connector">→</div>}</div>)}</div></section>
+        <section className="how" id="metode">
+          <div className="section-title">
+            <span>SLIK FUNGERER DET</span>
+            <h2>Kortversjonen</h2>
+            <p>Hele forklaringen, inkludert når vi viser score og når vi lar være, ligger på en egen side.</p>
+          </div>
+          <div className="steps">{steps.map((step, index) => (
+            <div className="step" key={step.n}>
+              <div className={`step-icon si-${index}`}>{step.icon}</div>
+              <small>{step.n}</small>
+              <h3>{step.title}</h3>
+              <p>{step.text}</p>
+            </div>
+          ))}</div>
+          <div className="features home-features">{featureIcons.map((feature, index) => (
+            <div className="feature" key={feature.title}>
+              <span className={`feature-icon fi-${index}`}>{feature.icon}</span>
+              <strong>{feature.title}</strong>
+              <small>{feature.text}</small>
+            </div>
+          ))}</div>
+          <p className="home-more"><Link href="/slik-fungerer-det">Les hvordan scoren og prishistorikken virker →</Link></p>
+        </section>
 
-        <section className="score-section" id="score"><div className="score-card"><div className="score-copy"><span className="section-kicker">DEALRADAR SCORE</span><h2>Ett tall. Flere datapunkter.</h2><p>Deal Score skal gjøre det lett å skille et reelt prisfall fra et tilbud som bare ser bra ut i reklamen.</p><div className="score-points"><div><b>Pris</b><span>Hvordan dagens pris står mot historikken.</span></div><div><b>Historikk</b><span>Hvor lavt produktet faktisk har vært.</span></div><div><b>Konkurrenter</b><span>Hvordan prisen står mot andre butikker.</span></div></div></div><div className="score-orb"><span>EKSEMPEL</span><strong>94</strong><small>/100</small><em>STERK DEAL</em></div></div></section>
+        {categories.length > 0 ? (
+          <section className="categories" id="categories">
+            <div className="section-title left">
+              <span>FINN DIN NESTE DEAL</span>
+              <h2>Kategorier med deals</h2>
+              <p>Bare kategorier som har tilbud nå. De tomme er skjult til det kommer varer.</p>
+            </div>
+            <div className="category-grid">{categories.map((category) => (
+              <Link href={categoryPath(category)} className="category-card" key={category}>
+                <span>{categoryIcons[category] ?? '·'}</span>
+                <strong>{category}</strong>
+                <small>Se deals →</small>
+              </Link>
+            ))}</div>
+          </section>
+        ) : null}
 
-        <section className="categories" id="categories"><div className="section-title left"><span>FINN DIN NESTE DEAL</span><h2>Kategorier</h2><p>Utvalget styres av partnerfeedene. Åpne kategorisiden for å se hva som faktisk er inne akkurat nå.</p></div><div className="category-grid">{CATALOG_CATEGORIES.map((c, i) => <Link href={categoryPath(c)} className="category-card" key={c}><span>{['❄','👕','⛰','🏃','👶','🏡','✂','🐾','✦','💻','·'][i]}</span><strong>{c}</strong><small>Se deals →</small></Link>)}</div></section>
+        <section className="principles">
+          <div className="principle-main">
+            <span className="section-kicker">VÅRT LØFTE</span>
+            <h2>Vi skal ikke finne flest deals.<br /><span>Vi skal finne de beste.</span></h2>
+            <p>Et tilbud er ikke automatisk bra fordi det står «−40 %». DealRadar viser dokumenterte prisfall når vi har historikk, og er åpen om når vi ikke har det.</p>
+          </div>
+          <div className="principle-list">
+            <div><span>01</span><b>Data fremfor hype</b><small>Pris og historikk veier tyngre enn store prosenttall.</small></div>
+            <div><span>02</span><b>Tydelig provisjon</b><small>Annonselenker er merket, så du ser hvordan vi tjener penger.</small></div>
+            <div><span>03</span><b>Færre, bedre deals</b><small>Vi viser heller 20 gode enn 200 middelmådige.</small></div>
+          </div>
+        </section>
 
-        <section className="principles"><div className="principle-main"><span className="section-kicker">VÅRT LØFTE</span><h2>Vi skal ikke finne flest deals.<br /><span>Vi skal finne de beste.</span></h2><p>Et tilbud er ikke automatisk bra fordi det står «−40 %». DealRadar skal belønne dokumenterte prisfall og være åpen om hva vi vet – og hva vi ikke vet.</p></div><div className="principle-list"><div><span>01</span><b>Data fremfor hype</b><small>Pris og historikk skal veie tyngre enn store prosenttall.</small></div><div><span>02</span><b>Tydelig provisjon</b><small>Affiliate-lenker merkes slik at du vet hvordan vi tjener penger.</small></div><div><span>03</span><b>Færre, bedre deals</b><small>Vi vil heller vise 20 gode enn 200 middelmådige.</small></div></div></section>
+        <section className="faq">
+          <div className="section-title"><span>SPØRSMÅL</span><h2>Vanlige spørsmål</h2></div>
+          <div className="faq-grid">{faqs.map(([question, answer]) => (
+            <details key={question}><summary>{question}<span>+</span></summary><p>{answer}</p></details>
+          ))}</div>
+        </section>
 
-        <section className="faq"><div className="section-title"><span>SPØRSMÅL</span><h2>Vanlige spørsmål</h2></div><div className="faq-grid">{faqs.map(([q, a]) => <details key={q}><summary>{q}<span>+</span></summary><p>{a}</p></details>)}</div></section>
-
-        <section className="alerts" id="launch"><div className="alert-copy"><span className="pill">LIVE</span><h2>Finn deals som faktisk er gode.</h2><p>DealRadar kobler på godkjente partnerkilder og analyserer produkter etter pris, historikk, sammenligning og tilgjengelighet.</p><div className="launch-box"><div className="launch-icon">✦</div><div><strong>Se dagens deals</strong><span>Produkter som passerer DealRadar-motoren vises på deals-siden.</span></div></div><small>Affiliate-lenker vil alltid være tydelig merket. DealRadar skal være en tjeneste du kan stole på.</small></div><div className="phone-wrap"><div className="floating bell">✦</div><div className="floating percent">%</div><div className="phone"><div className="phone-top">◉ DealRadar <span>→</span></div><div className="phone-flame">✦</div><strong>Ny toppdeal funnet!</strong><p>Eksempel på fremtidig varsel</p><div className="phone-price">1 990 kr <span>−28%</span></div><Link href="/deals">Se deals →</Link></div></div></section>
+        <section className="closing">
+          <div>
+            <span className="section-kicker">LIVE</span>
+            <h2>Finn deals som faktisk er gode.</h2>
+            <p>Se hele listen, eller les hvordan vi velger hva som kommer med.</p>
+            <div className="hero-actions">
+              <Link className="primary-cta" href="/deals"><span>✦</span> Se alle deals</Link>
+              <Link className="secondary-cta" href="/om-oss">Om DealRadar</Link>
+            </div>
+          </div>
+        </section>
       </main>
 
-      <footer className="footer" id="about"><div className="footer-brand"><span className="brandmark">◉</span><div><b>DealRadar</b><p>Vi finner deals som faktisk er gode.<br />Basert på data. Ikke syns.</p></div></div><div className="footer-links"><Link href="/deals">Alle deals</Link><Link href="/dagens-beste-tilbud">Dagens beste</Link><Link href="/kategorier">Kategorier</Link><Link href="/tilbud/vinterjakker">Vinterjakker</Link><Link href="/tilbud/ski-og-skiutstyr">Ski</Link><Link href="/tilbud/sokker">Sokker</Link><Link href="/romjulssalg">Romjulssalg</Link><Link href="/januarsalg">Januarsalg</Link><a href="#how">Slik fungerer det</a><Link href="/personvern">Personvern</Link><Link href="/affiliate">Affiliate</Link><a href="mailto:hei@dealradar.no">Kontakt</a></div><div className="copyright">© 2026 DealRadar.no<br />Alle rettigheter reservert.</div></footer>
+      <SiteFooter />
     </div>
   );
 }

@@ -56,6 +56,10 @@ async function loadAll(options?: { fresh?: boolean }): Promise<PartnerCatalog> {
     else errors.push({ merchant, error: result.reason instanceof Error ? result.reason.message : 'Ukjent feed-feil' })
   })
 
+  if (errors.length > 0) {
+    console.error(`DealRadar feed errors: ${errors.map((entry) => `${entry.merchant}: ${entry.error}`).join(' | ')}`)
+  }
+
   const products = collected.flatMap((feed) => feed.products)
   const tracked = await loadTrackedExternalIds()
   const history = tracked

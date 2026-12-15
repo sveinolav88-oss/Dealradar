@@ -64,5 +64,7 @@ test('published snapshots drop price-history arrays', () => {
   }, '2026-12-15T12:00:00.000Z')
   assert.equal(published.generatedAt, '2026-12-15T12:00:00.000Z')
   assert.equal('history90' in published.catalog[0], false)
+  assert.equal('history30' in published.catalog[0], false)
+  assert.equal(published.catalog[0].historyDays, 1)
   assert.equal(published.catalog[0].scoreSource, 'history')
 })

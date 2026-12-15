@@ -1,7 +1,8 @@
-import Link from 'next/link';
 import { permanentRedirect } from 'next/navigation';
 import DealStyles from '../deal-styles';
 import { DealCard } from '../deal-card';
+import { SiteFooter } from '../../components/site-footer';
+import { SiteHeader } from '../../components/site-header';
 import { getPublishedCatalog } from '../../../src/lib/published-catalog';
 import { findPublishedDeal, merchantSlug, productPath } from '../../../src/lib/urls';
 
@@ -23,9 +24,10 @@ export default async function LegacyDealRedirect({
   if (storeDeals.length === 0) permanentRedirect('/deals');
 
   return <><DealStyles /><main className="deals-page">
-    <header className="deals-header"><Link href="/" className="deals-brand"><span className="brandmark">◉</span>DealRadar</Link><div className="deals-nav"><Link href="/deals">Alle deals</Link><Link href="/kategorier">Kategorier</Link></div></header>
-    <section className="deal-list-wrap"><div className="deal-list-head"><div><span className="section-kicker">{storeDeals[0].merchant}</span><h2>Deals fra denne butikken</h2></div></div>
+    <SiteHeader />
+    <section className="deal-list-wrap"><div className="deal-list-head"><div><span className="section-kicker">{storeDeals[0].merchant}</span><h1>Tilbud hos {storeDeals[0].merchant}</h1></div></div>
       <div className="deal-grid">{storeDeals.map((item) => <DealCard deal={item} key={`${item.merchant}-${item.id}`} />)}</div>
     </section>
+    <SiteFooter />
   </main></>;
 }
