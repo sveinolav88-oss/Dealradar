@@ -219,8 +219,10 @@ function normalizeCharset(value: string) {
 /**
  * Largest product set kept from one feed. Proshop is hundreds of megabytes
  * and a couple of hundred thousand rows; the deals page only needs the
- * steepest discounts (at most 30 of the top 100 from one shop). Rows past
- * this limit are dropped after the stream, lowest discount first.
+ * steepest discounts (at most 30 of the top 100 from one shop). The limit
+ * is not a prefix of the file: every row is streamed, and a markdown
+ * (glpris > nypris) replaces a worse row already in the window. Full-price
+ * rows therefore cannot crowd out later sales from Army Star or Proshop.
  */
 export const MAX_PRODUCTS_PER_FEED = 2000
 

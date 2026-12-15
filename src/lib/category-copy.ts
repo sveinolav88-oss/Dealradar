@@ -37,6 +37,11 @@ const COPY: Record<CatalogCategory, CategoryCopy> = {
     description: 'Produkter til hjem og hage fra butikkene DealRadar følger.',
     intro: 'Lamper, hage og andre hjemmevarer som er publisert nå. Prisen er butikkens egen.',
   },
+  'Verktøy': {
+    title: 'Verktøy på tilbud',
+    description: 'Verktøy og jernvare fra butikkene DealRadar følger.',
+    intro: 'Verktøy som er publisert nå. Sjekk mål og lager hos butikken før du kjøper.',
+  },
   'Hobby og leker': {
     title: 'Hobby og leker på tilbud',
     description: 'Garn, hobby og leker fra partnerbutikkene.',

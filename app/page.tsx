@@ -17,6 +17,7 @@ const categoryIcons: Record<string, string> = {
   'Sport og trening': '🏃',
   'Baby og barn': '👶',
   'Hjem og hage': '🏡',
+  'Verktøy': '🔧',
   'Hobby og leker': '✂',
   'Dyr': '🐾',
   'Skjønnhet og personlig pleie': '✦',

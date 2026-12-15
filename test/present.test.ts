@@ -60,6 +60,7 @@ test('category copy does not promise a score for every animal product', () => {
   assert.equal(/se dyr som passerer/i.test(`${copy.title} ${copy.description} ${copy.intro}`), false)
   assert.match(copy.description, /hund/i)
   assert.equal(categoryCopy('Elektronikk').title, 'Elektronikk på tilbud')
+  assert.equal(categoryCopy('Verktøy').title, 'Verktøy på tilbud')
 })
 
 test('weekly picks use the snapshot flag and otherwise the current top list', () => {

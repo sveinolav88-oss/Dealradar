@@ -147,6 +147,23 @@ test('a large feed keeps the steepest in-stock discounts', () => {
   assert.deepEqual(parsed.products.map((product) => product.id), ['a', 'd', 'c'])
 })
 
+test('full-price rows do not use up the cap ahead of later markdowns', () => {
+  const rows = [
+    ...Array.from({ length: 6 }, (_, index) => [`full-${index}`, '100', '100', 'in stock']),
+    ['sale-steep', '25', '100', 'in stock'],
+    ['sale-mild', '70', '100', 'out of stock'],
+  ]
+  const xml = `<?xml version="1.0" encoding="UTF-8"?><produkter>${rows.map(([id, price, old, stock]) => `
+    <produkt><produktid>${id}</produktid><produktnavn>Vare ${id}</produktnavn><nypris>${price}</nypris><glpris>${old}</glpris><lagerantall>${stock}</lagerantall></produkt>`).join('')}</produkter>`
+  const parser = createPartnerAdsParser('Army Star NO', 3)
+  parser.push(xml)
+  const parsed = parser.finish()
+  assert.equal(parsed.seen, 8)
+  assert.equal(parsed.truncated, true)
+  assert.deepEqual(parsed.products.map((product) => product.id), ['sale-steep', 'sale-mild', 'full-0'])
+  assert.equal(parsed.products.filter((product) => (product.referencePrice ?? 0) > product.currentPrice).length, 2)
+})
+
 test('a single large chunk still keeps a late steep discount', () => {
   const filler = Array.from({ length: 800 }, (_, index) => (
     `<produkt><produktid>p${index}</produktid><produktnavn>Vare ${index}</produktnavn><nypris>80</nypris><glpris>100</glpris><lagerantall>in stock</lagerantall><beskrivelse>${'x'.repeat(200)}</beskrivelse></produkt>`
