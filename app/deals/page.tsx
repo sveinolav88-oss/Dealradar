@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import DealStyles from './deal-styles';
 import { DealCard } from './deal-card';
-import { getAllPartnerDeals } from '../../src/lib/all-partner-deals';
+import { getPublishedCatalog } from '../../src/lib/published-catalog';
 import { CATALOG_CATEGORIES } from '../../src/lib/categories';
 import { itemListJsonLd } from '../../src/lib/seo';
 
@@ -18,11 +18,10 @@ export const metadata: Metadata = {
   },
 };
 
-export const dynamic = 'force-dynamic';
-export const maxDuration = 60;
+export const revalidate = 300;
 
 export default async function DealsPage({ searchParams }: { searchParams: Promise<{ q?: string; category?: string; sort?: string }> }) {
-  const [result, params] = await Promise.all([getAllPartnerDeals(), searchParams]);
+  const [result, params] = await Promise.all([getPublishedCatalog(), searchParams]);
   const query = (params.q ?? '').trim().toLowerCase();
   const category = (params.category ?? '').trim();
   const sort = params.sort === 'price' ? 'price' : params.sort === 'discount' ? 'discount' : 'score';

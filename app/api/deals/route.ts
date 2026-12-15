@@ -1,18 +1,17 @@
 import { NextResponse } from 'next/server';
 import { demoDeals, getDemoScore } from '../../../lib/demo-deals';
-import { getAllPartnerDeals } from '../../../src/lib/all-partner-deals';
+import { getPublishedCatalog } from '../../../src/lib/published-catalog';
 
-export const dynamic = 'force-dynamic';
-export const maxDuration = 60;
+export const revalidate = 300;
 
 export async function GET() {
-  const result = await getAllPartnerDeals();
+  const result = await getPublishedCatalog();
   const products = result.successfulFeeds.reduce((sum, feed) => sum + feed.products, 0);
 
   if (result.successfulFeeds.length > 0) {
     return NextResponse.json({
       source: 'partner-ads',
-      generatedAt: new Date().toISOString(),
+      generatedAt: result.generatedAt,
       feeds: result.successfulFeeds.map((feed) => feed.merchant),
       feedStats: result.successfulFeeds,
       failedFeeds: result.errors,

@@ -3,14 +3,17 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import DealStyles from '../../deals/deal-styles';
 import { DealCard } from '../../deals/deal-card';
-import { getAllPartnerDeals } from '../../../src/lib/all-partner-deals';
+import { getPublishedCatalog } from '../../../src/lib/published-catalog';
 import { Breadcrumbs } from '../../components/breadcrumbs';
-import { categoryFromSlug } from '../../../src/lib/categories';
+import { CATALOG_CATEGORIES, categoryFromSlug } from '../../../src/lib/categories';
 import { itemListJsonLd } from '../../../src/lib/seo';
-import { categoryPath } from '../../../src/lib/urls';
+import { categoryPath, categorySlug } from '../../../src/lib/urls';
 
-export const dynamic = 'force-dynamic';
-export const maxDuration = 60;
+export const revalidate = 300;
+
+export function generateStaticParams() {
+  return CATALOG_CATEGORIES.map((category) => ({ slug: categorySlug(category) }));
+}
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
@@ -26,7 +29,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 
 export default async function CategoryPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const result = await getAllPartnerDeals();
+  const result = await getPublishedCatalog();
   const name = categoryFromSlug(slug);
   if (!name) notFound();
   const matches = result.catalog.filter((deal) => deal.category === name);

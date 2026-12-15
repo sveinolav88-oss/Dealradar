@@ -1,17 +1,16 @@
 import type { Metadata } from 'next';
 import { notFound, permanentRedirect } from 'next/navigation';
 import { DealView } from '../../deal-view';
-import { getAllPartnerDeals } from '../../../../src/lib/all-partner-deals';
+import { getPublishedCatalog } from '../../../../src/lib/published-catalog';
 import { findPublishedDeal, productPath } from '../../../../src/lib/urls';
 
 const money = new Intl.NumberFormat('nb-NO', { style: 'currency', currency: 'NOK', maximumFractionDigits: 0 });
 
-export const dynamic = 'force-dynamic';
-export const maxDuration = 60;
+export const revalidate = 300;
 
 export async function generateMetadata({ params }: { params: Promise<{ merchant: string; product: string }> }): Promise<Metadata> {
   const { merchant, product } = await params;
-  const result = await getAllPartnerDeals();
+  const result = await getPublishedCatalog();
   const deal = findPublishedDeal(result.catalog, { merchant, product });
   if (!deal) return { title: 'Deal ikke funnet | DealRadar' };
 
@@ -40,7 +39,7 @@ export async function generateMetadata({ params }: { params: Promise<{ merchant:
 
 export default async function ProductPage({ params }: { params: Promise<{ merchant: string; product: string }> }) {
   const { merchant, product } = await params;
-  const result = await getAllPartnerDeals();
+  const result = await getPublishedCatalog();
   const deal = findPublishedDeal(result.catalog, { merchant, product });
   if (!deal) notFound();
 

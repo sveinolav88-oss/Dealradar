@@ -4,8 +4,30 @@ import { databaseConfigured, getPool } from './db'
 import { externalProductId } from './ingestion'
 import { isValidAffiliateUrl } from './affiliate-guard'
 import type { FeedProduct } from './feed-adapter'
+import type { PublishedCatalog } from './published-catalog'
 
 export { databaseConfigured }
+
+export async function saveCatalogSnapshot(catalog: PublishedCatalog) {
+  const db = getPool()
+  if (!db) return { saved: false as const, error: 'DATABASE_URL is not configured' }
+
+  try {
+    await db.query(
+      `insert into catalog_snapshots (id, generated_at, payload)
+       values (1, $1::timestamptz, $2::jsonb)
+       on conflict (id) do update set
+         generated_at = excluded.generated_at,
+         payload = excluded.payload`,
+      [catalog.generatedAt, JSON.stringify(catalog)],
+    )
+    return { saved: true as const }
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Catalog snapshot failed'
+    console.error('DealRadar could not store the catalog snapshot', message)
+    return { saved: false as const, error: message }
+  }
+}
 
 export async function persistDealSnapshot(deals: FeedProduct[], network = 'partner-ads') {
   const db = getPool()

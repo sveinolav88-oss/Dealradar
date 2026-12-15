@@ -1,7 +1,8 @@
 import { NextResponse } from 'next/server'
 import { getAllPartnerDeals } from '../../../../src/lib/all-partner-deals'
 import { pingIndexNow } from '../../../../src/lib/indexnow'
-import { databaseConfigured, persistDealSnapshot } from '../../../../src/lib/persistence'
+import { databaseConfigured, persistDealSnapshot, saveCatalogSnapshot } from '../../../../src/lib/persistence'
+import { toPublishedCatalog } from '../../../../src/lib/published-catalog'
 import { indexableUrls } from '../../../../src/lib/seo'
 
 export const dynamic = 'force-dynamic'
@@ -25,6 +26,7 @@ export async function GET(request: Request) {
   try {
     const result = await getAllPartnerDeals({ fresh: true })
     const snapshot = await persistDealSnapshot(result.candidates)
+    const catalogSnapshot = await saveCatalogSnapshot(toPublishedCatalog(result))
     let indexNow: { ok: boolean; submitted?: number; status?: number; error?: string } = { ok: false }
     try {
       indexNow = await pingIndexNow(indexableUrls(result.catalog))
@@ -40,6 +42,7 @@ export async function GET(request: Request) {
       priceHistory: result.priceHistory,
       publishable: result.publishableCount,
       dealsConsidered: result.candidates.length,
+      catalogSnapshot,
       indexNow,
       ...snapshot,
     })

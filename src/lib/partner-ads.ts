@@ -1,3 +1,4 @@
+import https from 'node:https'
 import { normalizeCatalogCategory } from './categories'
 import { FeedProduct } from './feed-adapter'
 
@@ -239,27 +240,35 @@ export function createPartnerAdsParser(merchant: string, limit = Number.POSITIVE
   const window = new ProductWindow(limit)
   let pending = ''
 
+  const ingest = (fragment: string) => {
+    for (const inner of productInners(fragment)) {
+      const rank = quickRank(inner)
+      if (rank && window.canSkip(rank.discount, rank.inStock)) {
+        window.note()
+        continue
+      }
+      const product = productFromNode(readFields(inner), merchant)
+      if (!product) continue
+      window.note()
+      window.add(product)
+    }
+  }
+
   return {
     push(chunk: string) {
       if (!chunk) return
-      pending += chunk
-      const end = lastProductEnd(pending)
-      if (end < 0) {
-        if (pending.length > 2_000_000) pending = pending.slice(-256_000)
-        return
-      }
-      const complete = pending.slice(0, end)
-      pending = pending.slice(end)
-      for (const inner of productInners(complete)) {
-        const rank = quickRank(inner)
-        if (rank && window.canSkip(rank.discount, rank.inStock)) {
-          window.note()
+      // A single network chunk must not become one giant regex over the feed.
+      // Proshop is ~280MB; match captures for the whole file exhaust the heap.
+      const step = 64_000
+      for (let offset = 0; offset < chunk.length; offset += step) {
+        pending += chunk.slice(offset, offset + step)
+        const end = lastProductEnd(pending)
+        if (end < 0) {
+          if (pending.length > 2_000_000) pending = copyString(pending.slice(-4096))
           continue
         }
-        const product = productFromNode(readFields(inner), merchant)
-        if (!product) continue
-        window.note()
-        window.add(product)
+        ingest(pending.slice(0, end))
+        pending = copyString(pending.slice(end))
       }
     },
     finish(): PartnerAdsParseResult {
@@ -270,6 +279,12 @@ export function createPartnerAdsParser(merchant: string, limit = Number.POSITIVE
       }
     },
   }
+}
+
+/** Copy so a sliced tail does not keep the previous chunk alive. */
+function copyString(value: string) {
+  if (!value) return ''
+  return Buffer.from(value, 'utf8').toString('utf8')
 }
 
 class ProductWindow {
@@ -444,22 +459,26 @@ export function buildPartnerAdsAffiliateUrl(template: string, productUrl: string
   }
 }
 
+/**
+ * Stream the feed with Node's HTTP client, not Next's patched `fetch`.
+ * The Next data cache buffers the entire body before the app can read it.
+ * Proshop is about 280MB, and the production function dies with
+ * "Zone Allocation failed" once that string is allocated. Parsing 64KB
+ * windows keeps the sitemap and category renders off this path entirely;
+ * only the catalog refresh and the daily cron download feeds.
+ */
 export async function fetchPartnerAdsFeed(feedUrl: string, merchant: string, options?: { fresh?: boolean }): Promise<FeedProduct[]> {
   if (!feedUrl.startsWith('https://')) throw new Error('Partner-ads feed URL must use HTTPS')
 
-  const request: RequestInit & { next?: { revalidate: number } } = {
-    signal: AbortSignal.timeout(45000),
+  const bodyTimeoutMs = options?.fresh ? 45_000 : 30_000
+  const started = Date.now()
+  const response = await requestFeed(feedUrl, bodyTimeoutMs)
+  if (response.status < 200 || response.status >= 300) {
+    await drainBody(response.body)
+    throw new Error(`Partner-ads feed returned HTTP ${response.status}`)
   }
-  if (options?.fresh) request.cache = 'no-store'
-  else request.next = { revalidate: 900 }
-
-  const response = await fetch(feedUrl, request)
-  if (!response.ok) throw new Error(`Partner-ads feed returned HTTP ${response.status}`)
-  if (!response.body) throw new Error('Partner-ads feed returned an empty body')
 
   const parser = createPartnerAdsParser(merchant, MAX_PRODUCTS_PER_FEED)
-  const reader = response.body.getReader()
-  const contentType = response.headers.get('content-type')
   const prelude: Uint8Array[] = []
   let preludeBytes = 0
   let decoder: TextDecoder | null = null
@@ -471,45 +490,102 @@ export async function fetchPartnerAdsFeed(feedUrl: string, merchant: string, opt
     parser.push(text)
   }
 
-  while (true) {
-    const { done, value } = await reader.read()
-    if (done) break
-    if (!decoder) {
-      prelude.push(value)
-      preludeBytes += value.byteLength
-      if (preludeBytes < 240) continue
-      const merged = concatBytes(prelude)
-      prelude.length = 0
-      const preview = new TextDecoder('iso-8859-1').decode(merged.subarray(0, 240))
-      decoder = decoderFor(feedCharset(preview, contentType))
-      consume(merged, true)
-      continue
+  let finished = false
+  try {
+    for await (const value of response.body) {
+      const bytes = value instanceof Uint8Array ? value : Buffer.from(value)
+      if (!decoder) {
+        prelude.push(bytes)
+        preludeBytes += bytes.byteLength
+        if (preludeBytes < 240) continue
+        const merged = concatBytes(prelude)
+        prelude.length = 0
+        const preview = new TextDecoder('iso-8859-1').decode(merged.subarray(0, 240))
+        decoder = decoderFor(feedCharset(preview, response.contentType))
+        consume(merged, true)
+        continue
+      }
+      consume(bytes, true)
     }
-    consume(value, true)
-  }
 
-  if (!decoder) {
-    const merged = concatBytes(prelude)
-    const preview = new TextDecoder('iso-8859-1').decode(merged.subarray(0, 240))
-    decoder = decoderFor(feedCharset(preview, contentType))
-    consume(merged, false)
-  } else {
-    const tail = decoder.decode()
-    if (tail) {
-      if (head.length < 4000) head += tail.slice(0, 4000 - head.length)
-      parser.push(tail)
+    if (!decoder) {
+      const merged = concatBytes(prelude)
+      const preview = new TextDecoder('iso-8859-1').decode(merged.subarray(0, 240))
+      decoder = decoderFor(feedCharset(preview, response.contentType))
+      consume(merged, false)
+    } else {
+      const tail = decoder.decode()
+      if (tail) {
+        if (head.length < 4000) head += tail.slice(0, 4000 - head.length)
+        parser.push(tail)
+      }
     }
+    finished = true
+  } finally {
+    if (!finished) response.body.destroy()
   }
 
   const parsed = parser.finish()
   if (parsed.products.length === 0) {
     const error = partnerAdsFeedError(head)
     if (error) throw new Error(error)
-  } else if (parsed.truncated) {
-    console.warn(`DealRadar kept ${parsed.products.length} of ${parsed.seen} products from ${merchant}`)
   }
+  console.info(`DealRadar feed ${merchant}: kept ${parsed.products.length} of ${parsed.seen} in ${Date.now() - started}ms`)
 
   return parsed.products
+}
+
+type FeedBody = AsyncIterable<Uint8Array> & { destroy: () => void; resume: () => void }
+
+function requestFeed(url: string, timeoutMs: number, redirectsLeft = 3): Promise<{ status: number; contentType: string | null; body: FeedBody }> {
+  return new Promise((resolve, reject) => {
+    let settled = false
+    const absolute = setTimeout(() => {
+      req.destroy(new Error(`Partner-ads feed timed out after ${timeoutMs}ms`))
+    }, timeoutMs)
+    const stop = () => clearTimeout(absolute)
+    const fail = (error: unknown) => {
+      stop()
+      if (settled) return
+      settled = true
+      reject(error instanceof Error ? error : new Error('Partner-ads feed request failed'))
+    }
+    const req = https.get(url, {
+      headers: { accept: 'application/xml, text/xml, */*', 'user-agent': 'DealRadar/1.0' },
+    }, (res) => {
+      const status = res.statusCode ?? 0
+      const location = res.headers.location
+      if (status >= 300 && status < 400 && location && redirectsLeft > 0) {
+        stop()
+        res.resume()
+        const next = new URL(location, url)
+        if (next.protocol !== 'https:') {
+          fail(new Error('Partner-ads feed URL must use HTTPS'))
+          return
+        }
+        settled = true
+        resolve(requestFeed(next.toString(), timeoutMs, redirectsLeft - 1))
+        return
+      }
+      // Do not listen for "data" here. That flips the stream into flowing mode
+      // and drops bytes that arrive before the parser starts reading.
+      res.on('end', stop)
+      res.on('close', stop)
+      const rawType = res.headers['content-type']
+      const contentType = Array.isArray(rawType) ? rawType[0] ?? null : rawType ?? null
+      settled = true
+      resolve({ status, contentType, body: res })
+    })
+    req.on('error', fail)
+  })
+}
+
+async function drainBody(body: FeedBody) {
+  try {
+    for await (const chunk of body) void chunk
+  } catch {
+    body.destroy()
+  }
 }
 
 function decoderFor(charset: string) {

@@ -1,15 +1,15 @@
 import type { MetadataRoute } from 'next';
-import { getAllPartnerDeals } from '../src/lib/all-partner-deals';
+import { getPublishedCatalog } from '../src/lib/published-catalog';
 import { buildSitemap } from '../src/lib/seo';
 
-export const dynamic = 'force-dynamic';
-export const maxDuration = 60;
+export const revalidate = 300;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const now = new Date();
   try {
-    const result = await getAllPartnerDeals();
-    return buildSitemap(now, result.catalog);
+    const result = await getPublishedCatalog();
+    const stamp = Number.isFinite(Date.parse(result.generatedAt)) ? new Date(result.generatedAt) : now;
+    return buildSitemap(stamp, result.catalog);
   } catch {
     return buildSitemap(now, []);
   }

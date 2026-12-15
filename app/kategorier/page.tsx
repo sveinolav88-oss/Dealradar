@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import DealStyles from '../deals/deal-styles';
-import { getAllPartnerDeals } from '../../src/lib/all-partner-deals';
+import { getPublishedCatalog } from '../../src/lib/published-catalog';
 import { CATALOG_CATEGORIES } from '../../src/lib/categories';
 import { categoryPath } from '../../src/lib/urls';
 
@@ -12,11 +12,10 @@ export const metadata: Metadata = {
   openGraph: { title: 'Kategorier', description: 'Bla i deal-kategorier hos DealRadar.', url: '/kategorier', locale: 'nb_NO' },
 };
 
-export const dynamic = 'force-dynamic';
-export const maxDuration = 60;
+export const revalidate = 300;
 
 export default async function CategoriesPage() {
-  const result = await getAllPartnerDeals();
+  const result = await getPublishedCatalog();
   const counts = new Map<string, number>(CATALOG_CATEGORIES.map((category) => [category, 0]));
   for (const deal of result.catalog) counts.set(deal.category, (counts.get(deal.category) ?? 0) + 1);
   const categories = [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'nb'));
