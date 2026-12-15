@@ -24,6 +24,9 @@ export const metadata: Metadata = {
     title: 'DealRadar – Finn deals som faktisk er gode',
     description: 'Se hvilke tilbud som faktisk fortjener ordet deal.',
   },
+  verification: {
+    google: 'tzLfsyKndSCqqJSj6I-t0fzIKndNUwUDbmIspbpXApg',
+  },
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
