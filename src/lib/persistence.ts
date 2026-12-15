@@ -1,27 +1,11 @@
-import { Pool, type PoolClient } from 'pg'
+import type { PoolClient } from 'pg'
 import { calculateDealScore, type PricePoint } from './deal-engine'
+import { databaseConfigured, getPool } from './db'
+import { externalProductId } from './ingestion'
 import { isValidAffiliateUrl } from './affiliate-guard'
 import type { FeedProduct } from './feed-adapter'
 
-let pool: Pool | null = null
-
-function getPool() {
-  if (!process.env.DATABASE_URL) return null
-  if (!pool) {
-    pool = new Pool({
-      connectionString: process.env.DATABASE_URL,
-      max: 3,
-      idleTimeoutMillis: 10000,
-      connectionTimeoutMillis: 5000,
-      ssl: process.env.DATABASE_SSL === 'false' ? false : { rejectUnauthorized: false },
-    })
-  }
-  return pool
-}
-
-export function databaseConfigured() {
-  return Boolean(process.env.DATABASE_URL)
-}
+export { databaseConfigured }
 
 export async function persistDealSnapshot(deals: FeedProduct[], network = 'partner-ads') {
   const db = getPool()
@@ -40,11 +24,11 @@ export async function persistDealSnapshot(deals: FeedProduct[], network = 'partn
         continue
       }
 
-      const externalId = `${deal.merchant}:${deal.id}`
+      const externalId = externalProductId(deal.merchant, deal.id)
       const store = await upsertStore(client, deal.merchant, network)
       const product = await upsertProduct(client, deal, externalId)
 
-      const history = await client.query<{ price: string; observed_at: string }>(
+      const history = await client.query<{ price: string; observed_at: Date | string }>(
         `select price, observed_at
          from price_observations
          where product_id = $1 and store_id = $2 and observed_at >= now() - interval '90 days'
@@ -54,7 +38,7 @@ export async function persistDealSnapshot(deals: FeedProduct[], network = 'partn
 
       const points: PricePoint[] = history.rows.map((row) => ({
         price: Number(row.price),
-        observedAt: row.observed_at,
+        observedAt: row.observed_at instanceof Date ? row.observed_at.toISOString() : new Date(row.observed_at).toISOString(),
       }))
 
       const competitorRows = await client.query<{ price: string }>(
@@ -153,7 +137,7 @@ async function upsertProduct(client: PoolClient, deal: FeedProduct, externalId: 
   const result = await client.query<{ id: string }>(
     `insert into products (external_id, ean, brand, name, category, image_url, updated_at)
      values ($1, $2, $3, $4, $5, $6, now())
-     on conflict (external_id) do update set
+     on conflict (external_id) where external_id is not null do update set
        ean = coalesce(excluded.ean, products.ean),
        brand = coalesce(excluded.brand, products.brand),
        name = excluded.name,

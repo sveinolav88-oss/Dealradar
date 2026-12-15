@@ -23,4 +23,4 @@ Suggested environment variables:
 
 ## Tracking
 
-Use EPI/sub-ID values so we can measure which DealRadar deal generated a transaction. A future implementation should encode product/store/deal identifiers into EPI where permitted by the advertiser.
+Partner-ads links already carry `uid={PARTNER_ADS_UID_PREFIX}-{merchant}-{productId}`. Use that same value as the Adtraction EPI when a program allows it. `/api/out` records the click before redirecting, and `AFFILIATE_REDIRECT_HOSTS` is where an Adtraction tracking host should be allowlisted.

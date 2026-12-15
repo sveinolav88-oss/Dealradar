@@ -25,6 +25,7 @@ create table if not exists products (
 );
 
 create unique index if not exists products_ean_unique on products(ean) where ean is not null;
+-- Partial index. persistDealSnapshot must use ON CONFLICT (external_id) WHERE external_id IS NOT NULL.
 create unique index if not exists products_external_id_unique on products(external_id) where external_id is not null;
 
 create table if not exists offers (
@@ -57,3 +58,16 @@ create table if not exists deal_scores (
   reasons jsonb not null default '[]'::jsonb,
   calculated_at timestamptz not null default now()
 );
+
+create table if not exists click_events (
+  id bigserial primary key,
+  uid text,
+  merchant text,
+  product_id text,
+  affiliate_url text not null,
+  referrer text,
+  clicked_at timestamptz not null default now()
+);
+
+create index if not exists click_events_uid on click_events (uid, clicked_at desc);
+create index if not exists click_events_clicked_at on click_events (clicked_at desc);

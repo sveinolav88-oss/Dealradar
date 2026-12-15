@@ -1,46 +1,55 @@
 import { NextResponse } from 'next/server'
-import { buildPartnerAdsAffiliateUrl, fetchPartnerAdsFeed } from '../../../../src/lib/partner-ads'
+import { isAdminAuthorized, unauthorizedResponse } from '../../../../src/lib/admin-auth'
+import { getPartnerProgram, loadPartnerFeed, partnerPrograms } from '../../../../src/lib/partners/registry'
 
-export async function GET() {
-  const feedUrl = process.env.PARTNER_ADS_FEED_URL
-  const merchant = process.env.PARTNER_ADS_MERCHANT || 'Partner-ads'
-  const linkTemplate = process.env.PARTNER_ADS_PRODUCT_LINK_TEMPLATE
-  const uidPrefix = process.env.PARTNER_ADS_UID_PREFIX || 'dealradar'
+export const dynamic = 'force-dynamic'
+export const maxDuration = 60
 
-  if (!feedUrl) {
-    return NextResponse.json({ ok: false, configured: false, message: 'PARTNER_ADS_FEED_URL is not configured yet.' }, { status: 200 })
+export async function GET(request: Request) {
+  if (!isAdminAuthorized(request.headers.get('authorization'))) return unauthorizedResponse()
+
+  const key = new URL(request.url).searchParams.get('partner')
+  const programs = key ? partnerPrograms.filter((program) => program.key === key) : partnerPrograms
+  if (key && !getPartnerProgram(key)) {
+    return NextResponse.json({ ok: false, error: `Unknown partner "${key}". Use one of: ${partnerPrograms.map((program) => program.key).join(', ')}` }, { status: 404 })
   }
 
-  try {
-    const products = await fetchPartnerAdsFeed(feedUrl, merchant)
-    const priced = products.filter((product) => product.referencePrice && product.referencePrice > product.currentPrice)
-    const inStock = products.filter((product) => product.inStock !== false)
-    const affiliateReady = Boolean(linkTemplate)
-
-    const sample = products.slice(0, 10).map((product) => ({
-      ...product,
-      affiliateUrl: product.affiliateUrl || (
-        linkTemplate && product.productUrl
-          ? buildPartnerAdsAffiliateUrl(linkTemplate, product.productUrl, `${uidPrefix}-${product.id}`)
-          : null
-      ),
-    }))
-
-    return NextResponse.json({
-      ok: true,
-      configured: true,
-      merchant,
-      affiliateReady,
+  const results = await Promise.allSettled(programs.map(async (program) => {
+    const products = await loadPartnerFeed(program, { fresh: true })
+    return {
+      key: program.key,
+      merchant: program.merchant,
+      feedId: program.feedId,
       products: products.length,
-      productsWithReferencePrice: priced.length,
-      inStock: inStock.length,
-      sample,
-    })
-  } catch (error) {
-    return NextResponse.json({
+      withShopUrl: products.filter((product) => product.productUrl).length,
+      withAffiliateUrl: products.filter((product) => product.affiliateUrl).length,
+      sample: products.slice(0, 3).map((product) => ({
+        id: product.id,
+        name: product.name,
+        category: product.category,
+        currentPrice: product.currentPrice,
+        referencePrice: product.referencePrice,
+        inStock: product.inStock,
+        productUrl: product.productUrl,
+        affiliateUrl: product.affiliateUrl,
+      })),
+    }
+  }))
+
+  const feeds = results.map((result, index) => {
+    if (result.status === 'fulfilled') return { ok: true, ...result.value }
+    return {
       ok: false,
-      configured: true,
-      message: error instanceof Error ? error.message : 'Unable to read Partner-ads feed',
-    }, { status: 502 })
-  }
+      key: programs[index].key,
+      merchant: programs[index].merchant,
+      feedId: programs[index].feedId,
+      error: result.reason instanceof Error ? result.reason.message : 'Unable to read feed',
+    }
+  })
+
+  return NextResponse.json({
+    ok: feeds.some((feed) => feed.ok),
+    partner: key,
+    feeds,
+  })
 }

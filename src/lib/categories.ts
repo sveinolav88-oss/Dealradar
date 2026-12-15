@@ -1,0 +1,116 @@
+export const CATALOG_CATEGORIES = [
+  'Vintersport',
+  'Klær og sko',
+  'Friluft og tur',
+  'Sport og trening',
+  'Baby og barn',
+  'Hjem og hage',
+  'Hobby og leker',
+  'Dyr',
+  'Skjønnhet og personlig pleie',
+  'Annet',
+] as const
+
+export type CatalogCategory = (typeof CATALOG_CATEGORIES)[number]
+
+const MERCHANT_DEFAULTS: Record<string, CatalogCategory> = {
+  'aktivvinter.no': 'Vintersport',
+  'kule sokker': 'Klær og sko',
+  'satana.no': 'Klær og sko',
+  'solarcamp.no': 'Hjem og hage',
+  'bymoller no': 'Hjem og hage',
+  'ritohobby.no': 'Hobby og leker',
+  'byhappyme.com': 'Baby og barn',
+  'dogsome.no': 'Dyr',
+  'utefugl.no': 'Dyr',
+}
+
+const RULES: { category: CatalogCategory; terms: string[] }[] = [
+  { category: 'Vintersport', terms: ['ski', 'snowboard', 'skoyte', 'langrenn', 'alpint', 'slalom', 'snow', 'skistav', 'pulk'] },
+  { category: 'Friluft og tur', terms: ['friluft', 'telt', 'sovepose', 'ryggsekk', 'regnjakke', 'regnbukse', 'regntoy', 'regnsett', 'vandring', 'turutstyr', 'primus', 'stormkjokken', 'handkle', 'towel'] },
+  { category: 'Baby og barn', terms: ['baby', 'smokk', 'bleie', 'spedbarn', 'barnevogn', 'nyfodt', 'smokkekjede'] },
+  { category: 'Dyr', terms: ['hund', 'katt', 'fugl', 'due', 'dyre', 'halsband', 'fuglemater', 'valp', 'kennel', 'dyrefor'] },
+  { category: 'Hobby og leker', terms: ['garn', 'strikk', 'hekle', 'hobby', 'leke', 'spill', 'puslespill', 'maling', 'perle', 'kosedyr', 'pipedyr', 'rasleboks', 'symaskin', 'scrapbook'] },
+  { category: 'Skjønnhet og personlig pleie', terms: ['sminke', 'parfyme', 'hudpleie', 'sjampo', 'shampoo', 'neglelakk', 'ansiktskrem'] },
+  { category: 'Sport og trening', terms: ['trening', 'fotball', 'sykkel', 'loping', 'fitness', 'yoga'] },
+  { category: 'Hjem og hage', terms: ['solcelle', 'hage', 'lampe', 'lyslenke', 'fontene', 'powerbank', 'interior', 'mobel', 'kjokken', 'kitchen', 'home', 'hjem', 'pute', 'massasje'] },
+  { category: 'Klær og sko', terms: ['sokk', 'sko', 'jakke', 'bukse', 'genser', 'tskjorte', 'skjorte', 'shirt', 'tee', 'kjole', 'skjort', 'lue', 'vott', 'hanske', 'jeans', 'hettegenser', 'dress', 'undertoy', 'troye', 'cardigan', 'shorts', 'toj', 'klaer', 'tights', 'vest', 'mellomlag', 'sweater', 'termose', 'sandal', 'stillong', 'parkas'] },
+]
+
+export function normalizeCatalogCategory(input: {
+  name: string
+  brand?: string | null
+  merchant: string
+  category?: string | null
+}): CatalogCategory {
+  const rawCategory = (input.category ?? '').trim()
+  const usefulCategory = categoryIsProductName(rawCategory, input.name) ? '' : rawCategory
+  const fromCategory = classifyText(usefulCategory)
+  if (fromCategory) return fromCategory
+
+  const fromProduct = classifyText(`${input.brand ?? ''} ${input.name}`)
+  if (fromProduct === 'Klær og sko' && isAktivVinter(input.merchant) && isWinterGarment(`${input.brand ?? ''} ${input.name}`)) {
+    return 'Vintersport'
+  }
+  if (fromProduct) return fromProduct
+
+  const merchantKey = fold(input.merchant)
+  const fallback = Object.entries(MERCHANT_DEFAULTS).find(([key]) => merchantKey.includes(fold(key)))
+  return fallback?.[1] ?? 'Annet'
+}
+
+export function categoryFromSlug(slug: string): CatalogCategory | null {
+  return CATALOG_CATEGORIES.find((category) => fold(category).replace(/ /g, '-') === slug) ?? null
+}
+
+function classifyText(text: string): CatalogCategory | null {
+  if (!text.trim()) return null
+  for (const rule of RULES) {
+    if (rule.terms.some((term) => hasTerm(text, term))) return rule.category
+  }
+  return null
+}
+
+export function categoryIsProductName(category: string, name: string) {
+  const foldedCategory = fold(category)
+  const foldedName = fold(name)
+  if (!foldedCategory || ['annet', 'other', 'ukategorisert', 'uncategorized'].includes(foldedCategory)) return true
+  if (foldedCategory === foldedName) return true
+  if (foldedName.startsWith(foldedCategory) || foldedCategory.startsWith(foldedName)) return true
+  const categoryTokens = new Set(foldedCategory.split(' ').filter((token) => token.length > 2))
+  const nameTokens = foldedName.split(' ').filter((token) => token.length > 2)
+  if (!nameTokens.length || !categoryTokens.size) return false
+  const overlap = nameTokens.filter((token) => categoryTokens.has(token)).length / nameTokens.length
+  return overlap >= 0.6
+}
+
+function isAktivVinter(merchant: string) {
+  return fold(merchant).includes('aktivvinter')
+}
+
+function isWinterGarment(text: string) {
+  if (hasTerm(text, 'regn')) return false
+  return ['jakke', 'bukse', 'vest', 'mellomlag', 'undertoy', 'troye', 'genser', 'sweater', 'tights', 'dress', 'termose', 'stillong', 'parkas'].some((term) => hasTerm(text, term))
+}
+
+function hasTerm(text: string, term: string) {
+  const needle = fold(term)
+  if (!needle) return false
+  return fold(text).split(' ').some((word) => (
+    word === needle
+    || (needle.length >= 3 && word.startsWith(needle))
+    || (needle.length >= 4 && word.endsWith(needle))
+  ))
+}
+
+function fold(value: string) {
+  return value
+    .toLowerCase()
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/æ/g, 'ae')
+    .replace(/ø/g, 'o')
+    .replace(/å/g, 'a')
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim()
+}

@@ -1,8 +1,9 @@
 import type { Offer } from './types';
+import { isValidAffiliateUrl } from '../src/lib/affiliate-guard';
 
-/** Affiliate guard used by every future publishing path. */
+/** Affiliate guard used by every publishing path. */
 export function hasValidAffiliateOffer(offer: Offer): boolean {
-  return /^https?:\/\//i.test(offer.affiliateUrl.trim());
+  return isValidAffiliateUrl(offer.affiliateUrl);
 }
 
 export function filterAffiliateOffers(offers: Offer[]): Offer[] {

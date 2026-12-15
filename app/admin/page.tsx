@@ -1,81 +1,91 @@
-import { summarizeDeals } from '@/src/lib/admin-metrics'
-import { getDemoScore, demoDeals } from '@/lib/demo-deals'
+import { loadClickSummary } from '@/src/lib/clicks'
+import { databaseConfigured } from '@/src/lib/db'
+import { getAllPartnerDeals } from '@/src/lib/all-partner-deals'
 
 export const metadata = {
   title: 'Control Center | DealRadar',
   robots: { index: false, follow: false },
 }
 
-export default function AdminPage() {
-  const adminDeals = demoDeals.map((deal) => {
-    const score = getDemoScore(deal)
-    return {
-      score: score.score,
-      publishable: score.score >= 65 && deal.stock === 'in_stock',
-      affiliateUrl: null,
-      inStock: deal.stock === 'in_stock',
-      status: score.score >= 65 ? 'active' as const : 'review' as const,
-    }
-  })
+export const dynamic = 'force-dynamic'
+export const maxDuration = 60
 
-  const metrics = summarizeDeals(adminDeals)
-
-  const cards = [
-    ['Produkter', metrics.total],
-    ['Kan publiseres', metrics.publishable],
-    ['Exceptional', metrics.exceptional],
-    ['Great', metrics.great],
-    ['Til vurdering', metrics.needsReview],
-    ['Utsolgt', metrics.outOfStock],
-  ]
+export default async function AdminPage() {
+  const [result, clicks] = await Promise.all([getAllPartnerDeals({ fresh: true }), loadClickSummary()])
+  const publishable = result.publishableCount
+  const parsed = result.successfulFeeds.reduce((sum, feed) => sum + feed.products, 0)
 
   return (
     <main style={{ minHeight: '100vh', background: '#07100e', color: '#eef8f4', padding: '48px 24px', fontFamily: 'Inter, system-ui, sans-serif' }}>
       <div style={{ maxWidth: 1180, margin: '0 auto' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', gap: 24, alignItems: 'flex-end', marginBottom: 36 }}>
-          <div>
-            <div style={{ color: '#7df5c5', fontSize: 13, fontWeight: 800, letterSpacing: '.14em', textTransform: 'uppercase' }}>DealRadar</div>
-            <h1 style={{ fontSize: 'clamp(34px, 5vw, 58px)', lineHeight: .98, margin: '10px 0 12px', letterSpacing: '-.04em' }}>Control Center</h1>
-            <p style={{ margin: 0, color: '#91a7a0', maxWidth: 650 }}>Her skal vi etter hvert se feed-status, Deal Score, trafikk, utgående klikk og affiliate-status på ett sted.</p>
-          </div>
-          <div style={{ border: '1px solid #24443a', background: '#0b1714', borderRadius: 14, padding: '12px 16px', color: '#9fb4ad', fontSize: 13 }}>Feed: <strong style={{ color: '#f0faf6' }}>klar for Partner-ads</strong></div>
+        <div style={{ marginBottom: 28 }}>
+          <div style={{ color: '#7df5c5', fontSize: 13, fontWeight: 800, letterSpacing: '.14em', textTransform: 'uppercase' }}>DealRadar</div>
+          <h1 style={{ fontSize: 'clamp(34px, 5vw, 58px)', lineHeight: .98, margin: '10px 0 12px', letterSpacing: '-.04em' }}>Control Center</h1>
+          <p style={{ margin: 0, color: '#91a7a0', maxWidth: 720 }}>Live feed-status for de godkjente Partner-ads-programmene. Siden krever ADMIN_PASSWORD.</p>
         </div>
 
         <section style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(160px,1fr))', gap: 12, marginBottom: 28 }}>
-          {cards.map(([label, value]) => (
-            <div key={label} style={{ border: '1px solid #1d3630', background: 'linear-gradient(145deg,#0d1b17,#09130f)', borderRadius: 18, padding: 20 }}>
-              <div style={{ color: '#809891', fontSize: 12, textTransform: 'uppercase', letterSpacing: '.08em' }}>{label}</div>
-              <div style={{ fontSize: 34, fontWeight: 800, marginTop: 8 }}>{value}</div>
-            </div>
-          ))}
+          <Card label="Feeds oppe" value={`${result.successfulFeeds.length}/${result.partnerCount}`} />
+          <Card label="Produkter lest" value={parsed} />
+          <Card label="Publiserbare" value={publishable} />
+          <Card label="Vises på /deals" value={result.deals.length} />
+          <Card label="Prishistorikk" value={result.priceHistory === 'database' ? 'database' : 'av'} />
+          <Card label="Klikk 30d" value={clicks ? clicks.total : '—'} />
         </section>
 
-        <section style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(280px,1fr))', gap: 16 }}>
-          <Panel title="Affiliate readiness" items={[
-            ['Partner-ads', 'Klar som feed-adapter'],
-            ['Adtraction', 'Bygg trafikk først'],
-            ['Tracking', 'Neste steg'],
-            ['Automatisk import', 'Klar når feed-URL er lagt inn'],
-          ]} />
+        <section style={{ overflowX: 'auto', border: '1px solid #1d3630', borderRadius: 18, marginBottom: 20 }}>
+          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 14 }}>
+            <thead>
+              <tr style={{ color: '#809891', textAlign: 'left' }}>
+                <th style={{ padding: 14 }}>Butikk</th>
+                <th style={{ padding: 14 }}>Produkter</th>
+                <th style={{ padding: 14 }}>Publiserbare</th>
+                <th style={{ padding: 14 }}>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              {result.successfulFeeds.map((feed) => (
+                <tr key={feed.merchant} style={{ borderTop: '1px solid #142a24' }}>
+                  <td style={{ padding: 14 }}>{feed.merchant}</td>
+                  <td style={{ padding: 14 }}>{feed.products}</td>
+                  <td style={{ padding: 14 }}>{feed.publishable}</td>
+                  <td style={{ padding: 14, color: '#7df5c5' }}>aktiv</td>
+                </tr>
+              ))}
+              {result.errors.map((error) => (
+                <tr key={error.merchant} style={{ borderTop: '1px solid #142a24' }}>
+                  <td style={{ padding: 14 }}>{error.merchant}</td>
+                  <td colSpan={3} style={{ padding: 14, color: '#ffb4a8' }}>{error.error}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+
+        {result.errors.some((error) => /feedid findes ikke/i.test(error.error)) && (
+          <p style={{ color: '#ffb4a8', lineHeight: 1.5 }}>ByMoller-feeden svarer at feed-ID-en ikke finnes. Den må rettes i Partner-ads. DealRadar gjetter ikke en ny id.</p>
+        )}
+
+        <section style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(280px,1fr))', gap: 16, marginTop: 20 }}>
+          <Panel title="Klikk siste 30 dager" items={clicks ? clicks.rows.map((row) => [row.merchant, String(row.clicks)] as [string, string]) : [['Database', databaseConfigured() ? 'tabell utilgjengelig' : 'DATABASE_URL er ikke satt']]} />
           <Panel title="Publiseringsregler" items={[
             ['Minimum score', '65 / 100'],
             ['Lagerstatus', 'Må være på lager'],
             ['Affiliate URL', 'Må være gyldig HTTPS'],
-            ['Prisdata', 'Oppdateres regelmessig'],
-          ]} />
-          <Panel title="Neste milepæl" items={[
-            ['1', 'Velg Partner-ads-programmer med gode feeds'],
-            ['2', 'Importer ekte produkter'],
-            ['3', 'Bygg historikk før vi roper “deal”'],
-            ['4', 'Koble på automatisk publisering'],
+            ['Uten historikk', 'Bare tydelige førpris-fall'],
           ]} />
         </section>
-
-        <div style={{ marginTop: 28, padding: 18, borderRadius: 16, border: '1px solid #2b493f', background: '#0a1512', color: '#91a7a0', fontSize: 13, lineHeight: 1.6 }}>
-          <strong style={{ color: '#dff8ef' }}>Viktig:</strong> Dette kontrollsenteret bruker foreløpig demo-data. Ingen ekte butikkpriser eller affiliate-lenker blir presentert som ekte før en godkjent feed er koblet til.
-        </div>
       </div>
     </main>
+  )
+}
+
+function Card({ label, value }: { label: string; value: string | number }) {
+  return (
+    <div style={{ border: '1px solid #1d3630', background: 'linear-gradient(145deg,#0d1b17,#09130f)', borderRadius: 18, padding: 20 }}>
+      <div style={{ color: '#809891', fontSize: 12, textTransform: 'uppercase', letterSpacing: '.08em' }}>{label}</div>
+      <div style={{ fontSize: 28, fontWeight: 800, marginTop: 8 }}>{value}</div>
+    </div>
   )
 }
 

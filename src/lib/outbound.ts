@@ -1,0 +1,47 @@
+const DEFAULT_HOSTS = ['partner-ads.com', 'www.partner-ads.com']
+
+export function dealUid(merchant: string, productId: string) {
+  const prefix = (process.env.PARTNER_ADS_UID_PREFIX || 'dealradar').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 24) || 'dealradar'
+  const merchantKey = merchant
+    .toLowerCase()
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '')
+    .slice(0, 40)
+  return `${prefix}-${merchantKey}-${productId}`.slice(0, 120)
+}
+
+export function allowedAffiliateHosts() {
+  const extra = (process.env.AFFILIATE_REDIRECT_HOSTS || '')
+    .split(',')
+    .map((host) => host.trim().toLowerCase())
+    .filter(Boolean)
+  return [...DEFAULT_HOSTS, ...extra]
+}
+
+/** Only approved affiliate trackers may be used as outbound redirects. */
+export function isAllowedAffiliateRedirect(value: string) {
+  try {
+    const url = new URL(value)
+    if (url.protocol !== 'https:') return false
+    const host = url.hostname.toLowerCase()
+    const allowed = allowedAffiliateHosts()
+    if (!allowed.some((entry) => host === entry || host.endsWith(`.${entry}`))) return false
+    if (host === 'partner-ads.com' || host.endsWith('.partner-ads.com')) {
+      return url.pathname.includes('klikbanner.php')
+    }
+    return true
+  } catch {
+    return false
+  }
+}
+
+export function outboundHref(input: { affiliateUrl: string; merchant: string; productId: string }) {
+  const params = new URLSearchParams({
+    to: input.affiliateUrl,
+    merchant: input.merchant,
+    product: input.productId,
+  })
+  return `/api/out?${params.toString()}`
+}
