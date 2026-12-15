@@ -27,6 +27,7 @@ test('sitemap includes home, lists, indexable landings and each deal', () => {
   assert.ok(urls.includes('https://www.dealradar.no/kategorier/vintersport'))
   assert.ok(urls.includes('https://www.dealradar.no/kategorier/klaer-og-sko'))
   assert.ok(urls.includes('https://www.dealradar.no/kategorier/skjonnhet-og-personlig-pleie'))
+  assert.ok(urls.includes('https://www.dealradar.no/kategorier/elektronikk'))
   assert.equal(urls.some((url) => url.includes('/kategorier/kl-r-og-sko')), false)
   assert.equal(urls.some((url) => url.includes('/kategorier/skj-nnhet')), false)
   assert.ok(urls.includes('https://www.dealradar.no/dagens-beste-tilbud'))

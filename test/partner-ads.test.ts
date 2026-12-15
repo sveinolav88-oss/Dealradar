@@ -4,6 +4,7 @@ import { test } from 'node:test'
 import { calculateDealScore } from '../src/lib/deal-engine'
 import {
   buildPartnerAdsAffiliateUrl,
+  createPartnerAdsParser,
   decodeFeedXml,
   parseInStock,
   parsePartnerAdsXml,
@@ -111,6 +112,39 @@ test('stock counts do not treat 10 as out of stock', () => {
   assert.equal(parseInStock('backorder'), false)
   assert.equal(parsePrice('1,234.50'), 1234.5)
   assert.equal(parsePrice('959.00'), 959)
+})
+
+test('stream parser matches a full parse, including tags split across chunks', () => {
+  for (const [xml, merchant] of [
+    [aktivvinter, 'AktivVinter.no'],
+    [kulesokker, 'Kule Sokker'],
+    [ritohobby, 'Ritohobby.no'],
+  ] as const) {
+    const parser = createPartnerAdsParser(merchant)
+    for (let index = 0; index < xml.length; index += 17) parser.push(xml.slice(index, index + 17))
+    const streamed = parser.finish()
+    assert.equal(streamed.truncated, false)
+    assert.deepEqual(streamed.products, parsePartnerAdsXml(xml, merchant))
+  }
+})
+
+test('a large feed keeps the steepest in-stock discounts', () => {
+  const rows = [
+    ['a', '10', '100', 'in stock'],
+    ['b', '90', '100', 'in stock'],
+    ['c', '40', '100', 'out of stock'],
+    ['d', '20', '100', 'in stock'],
+    ['e', '100', '100', 'in stock'],
+  ]
+  const xml = `<?xml version="1.0" encoding="UTF-8"?><produkter>${rows.map(([id, price, old, stock]) => `
+    <produkt><produktid>${id}</produktid><produktnavn>Vare ${id}</produktnavn><nypris>${price}</nypris><glpris>${old}</glpris><lagerantall>${stock}</lagerantall></produkt>`).join('')}</produkter>`
+  const parser = createPartnerAdsParser('Proshop.no', 3)
+  parser.push(xml.slice(0, 80))
+  parser.push(xml.slice(80))
+  const parsed = parser.finish()
+  assert.equal(parsed.seen, 5)
+  assert.equal(parsed.truncated, true)
+  assert.deepEqual(parsed.products.map((product) => product.id), ['a', 'd', 'c'])
 })
 
 test('builds a product deeplink with uid from the approved template', () => {

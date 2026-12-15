@@ -103,6 +103,102 @@ test('feed categories that are really product names are remapped', () => {
     merchant: 'Kule Sokker',
     category: 'Ukategorisert',
   }), 'Klær og sko')
+
+  assert.equal(normalizeCatalogCategory({
+    name: 'Non-Stop Dogwear Solid Sock',
+    merchant: 'Hund i Norge',
+    category: 'HUND SOM HOBBY > Hunder > Potesokker',
+  }), 'Dyr')
+
+  assert.equal(normalizeCatalogCategory({
+    name: 'Turbukse dame',
+    merchant: 'Hund i Norge',
+    category: 'Dame bukser',
+  }), 'Klær og sko')
+
+  assert.equal(normalizeCatalogCategory({
+    name: 'Akvariegrus sort',
+    merchant: 'Dyrebutikk.no',
+    category: 'Akvariegrus og akvariedekor',
+  }), 'Dyr')
+
+  assert.equal(normalizeCatalogCategory({
+    name: 'Kattemage',
+    merchant: 'Buddys Choice NO',
+    category: 'Kosttilskudd til katt',
+  }), 'Dyr')
+
+  assert.equal(normalizeCatalogCategory({
+    name: 'Tea Tree Body Wash',
+    merchant: 'Australian Bodycare NO',
+    category: 'Produkter til daglig kroppspleie',
+  }), 'Skjønnhet og personlig pleie')
+
+  assert.equal(normalizeCatalogCategory({
+    name: 'Nimue Cleansing Gel 140 ml',
+    merchant: 'Staybeautiful Norge',
+    category: 'BRANDS > NIMUE > Nimue Rens / Toner / Eksfoliering',
+  }), 'Skjønnhet og personlig pleie')
+
+  assert.equal(normalizeCatalogCategory({
+    name: 'EMBRACE',
+    merchant: 'Cana Care NO',
+    category: 'Hudpleie',
+  }), 'Skjønnhet og personlig pleie')
+
+  assert.equal(normalizeCatalogCategory({
+    name: 'HOUSE NORDIC Fargo Loungesett',
+    merchant: 'BOBOHome.no',
+    category: 'Møbler > Utendørsmøbler',
+  }), 'Hjem og hage')
+
+  assert.equal(normalizeCatalogCategory({
+    name: 'DeepClean støvbeholder',
+    merchant: 'Dibea',
+    category: 'DeepClean',
+  }), 'Hjem og hage')
+
+  assert.equal(normalizeCatalogCategory({
+    name: 'ASUS Vivobook 15',
+    merchant: 'Proshop.no',
+    category: 'Baerbar PC',
+  }), 'Elektronikk')
+
+  assert.equal(normalizeCatalogCategory({
+    name: 'Sony WH-1000XM5',
+    merchant: 'Proshop.no',
+    category: 'Hodetelefoner',
+  }), 'Elektronikk')
+
+  assert.equal(normalizeCatalogCategory({
+    name: 'Hurtta halsbånd',
+    merchant: 'Proshop.no',
+    category: 'Hund',
+  }), 'Dyr')
+
+  assert.equal(normalizeCatalogCategory({
+    name: 'Madden NFL 23',
+    merchant: 'Proshop.no',
+    category: 'Spill',
+  }), 'Hobby og leker')
+
+  assert.equal(normalizeCatalogCategory({
+    name: 'Philips Hue lys',
+    merchant: 'Proshop.no',
+    category: 'Lamper',
+  }), 'Hjem og hage')
+
+  assert.equal(normalizeCatalogCategory({
+    name: 'Fargeblyanter 12-pk',
+    merchant: 'Proshop.no',
+    category: 'Skoleutstyr',
+  }), 'Annet')
+
+  assert.equal(normalizeCatalogCategory({
+    name: 'Norton Utilities Ultimate',
+    merchant: 'Proshop.no',
+    category: '',
+  }), 'Elektronikk')
 })
 
 test('size and color variants collapse to one deal', () => {

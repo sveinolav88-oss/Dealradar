@@ -8,6 +8,7 @@ export const CATALOG_CATEGORIES = [
   'Hobby og leker',
   'Dyr',
   'Skjønnhet og personlig pleie',
+  'Elektronikk',
   'Annet',
 ] as const
 
@@ -23,6 +24,16 @@ const MERCHANT_DEFAULTS: Record<string, CatalogCategory> = {
   'byhappyme.com': 'Baby og barn',
   'dogsome.no': 'Dyr',
   'utefugl.no': 'Dyr',
+  'hund i norge': 'Dyr',
+  'dyrebutikk.no': 'Dyr',
+  'dog gone smart': 'Dyr',
+  'buddys choice': 'Dyr',
+  'australian bodycare': 'Skjønnhet og personlig pleie',
+  'staybeautiful': 'Skjønnhet og personlig pleie',
+  'cana care': 'Skjønnhet og personlig pleie',
+  'bobohome.no': 'Hjem og hage',
+  'dibea': 'Hjem og hage',
+  'proshop.no': 'Elektronikk',
 }
 
 /**
@@ -33,15 +44,18 @@ const MERCHANT_DEFAULTS: Record<string, CatalogCategory> = {
 const GENERIC_FEED_LABELS = new Set(['dyreeier', 'dyreeiere'])
 
 const RULES: { category: CatalogCategory; terms: string[] }[] = [
+  // Before Klær: "skole…" would otherwise prefix-match "sko".
+  { category: 'Annet', terms: ['skoleutstyr'] },
   { category: 'Vintersport', terms: ['ski', 'snowboard', 'skoyte', 'langrenn', 'alpint', 'slalom', 'snow', 'skistav', 'pulk'] },
   { category: 'Friluft og tur', terms: ['friluft', 'telt', 'sovepose', 'ryggsekk', 'regnjakke', 'regnbukse', 'regntoy', 'regnsett', 'vandring', 'turutstyr', 'primus', 'stormkjokken', 'handkle', 'towel'] },
   { category: 'Baby og barn', terms: ['baby', 'smokk', 'bleie', 'spedbarn', 'barnevogn', 'nyfodt', 'smokkekjede'] },
   { category: 'Dyr', terms: ['hund', 'katt', 'fugl', 'due', 'dyre', 'halsband', 'fuglemater', 'valp', 'kennel', 'dyrefor'] },
   { category: 'Hobby og leker', terms: ['garn', 'strikk', 'hekle', 'hobby', 'leke', 'spill', 'puslespill', 'maling', 'perle', 'kosedyr', 'pipedyr', 'rasleboks', 'symaskin', 'scrapbook'] },
-  { category: 'Skjønnhet og personlig pleie', terms: ['sminke', 'parfyme', 'hudpleie', 'sjampo', 'shampoo', 'neglelakk', 'ansiktskrem'] },
+  { category: 'Skjønnhet og personlig pleie', terms: ['sminke', 'parfyme', 'hudpleie', 'kroppspleie', 'harpleie', 'hodebunn', 'intim', 'fotpleie', 'deodorant', 'ansiktspleie', 'barbering', 'sjampo', 'shampoo', 'neglelakk', 'ansiktskrem'] },
   { category: 'Sport og trening', terms: ['trening', 'fotball', 'sykkel', 'loping', 'fitness', 'yoga'] },
-  { category: 'Hjem og hage', terms: ['solcelle', 'hage', 'lampe', 'lyslenke', 'fontene', 'powerbank', 'interior', 'mobel', 'kjokken', 'kitchen', 'home', 'hjem', 'pute', 'massasje'] },
+  { category: 'Hjem og hage', terms: ['solcelle', 'hage', 'lampe', 'lyslenke', 'fontene', 'powerbank', 'interior', 'mobel', 'kjokken', 'kitchen', 'home', 'hjem', 'pute', 'massasje', 'stovsuger', 'dekorasjon'] },
   { category: 'Klær og sko', terms: ['sokk', 'sko', 'jakke', 'bukse', 'genser', 'tskjorte', 'skjorte', 'shirt', 'tee', 'kjole', 'skjort', 'lue', 'vott', 'hanske', 'jeans', 'hettegenser', 'dress', 'undertoy', 'troye', 'cardigan', 'shorts', 'toj', 'klaer', 'tights', 'vest', 'mellomlag', 'sweater', 'termose', 'sandal', 'stillong', 'parkas'] },
+  { category: 'Elektronikk', terms: ['elektronikk', 'pc', 'laptop', 'baerbar', 'macbook', 'datamaskin', 'mobil', 'telefon', 'smartphone', 'nettbrett', 'hodetelefon', 'headset', 'oreprop', 'kamera', 'printer', 'blekk', 'router', 'nettverk', 'harddisk', 'ssd', 'prosessor', 'hovedkort', 'grafikkort', 'tastatur', 'konsoll', 'playstation', 'xbox', 'nintendo', 'antivirus', 'smartklokke', 'smartwatch', 'hoyttaler', 'soundbar', 'projektor', 'drone', 'minnekort', 'monitor', 'tv', 'lader'] },
 ]
 
 export function normalizeCatalogCategory(input: {

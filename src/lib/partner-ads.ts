@@ -48,9 +48,7 @@ export function explainFeedError(message: string) {
 
 export function decodeFeedXml(bytes: Uint8Array, contentType?: string | null) {
   const head = new TextDecoder('iso-8859-1').decode(bytes.subarray(0, 240))
-  const declared = /encoding=["']([^"']+)["']/i.exec(head)?.[1]
-  const header = /charset=([^;\s]+)/i.exec(contentType ?? '')?.[1]
-  const charset = normalizeCharset(declared || header || 'utf-8')
+  const charset = feedCharset(head, contentType)
   try {
     return new TextDecoder(charset).decode(bytes)
   } catch {
@@ -218,6 +216,214 @@ function normalizeCharset(value: string) {
 }
 
 /**
+ * Largest product set kept from one feed. Proshop is hundreds of megabytes
+ * and a couple of hundred thousand rows; the deals page only needs the
+ * steepest discounts (at most 30 of the top 100 from one shop). Rows past
+ * this limit are dropped after the stream, lowest discount first.
+ */
+export const MAX_PRODUCTS_PER_FEED = 2000
+
+const PRODUCT_TAGS = ['produkt', 'product', 'item', 'vare'] as const
+
+export type PartnerAdsParseResult = {
+  products: FeedProduct[]
+  seen: number
+  truncated: boolean
+}
+
+/**
+ * Incremental Partner-ads parser. Push decoded XML chunks; complete product
+ * blocks are read immediately so the full feed never has to sit in memory.
+ */
+export function createPartnerAdsParser(merchant: string, limit = Number.POSITIVE_INFINITY) {
+  const window = new ProductWindow(limit)
+  let pending = ''
+
+  return {
+    push(chunk: string) {
+      if (!chunk) return
+      pending += chunk
+      const end = lastProductEnd(pending)
+      if (end < 0) {
+        if (pending.length > 2_000_000) pending = pending.slice(-256_000)
+        return
+      }
+      const complete = pending.slice(0, end)
+      pending = pending.slice(end)
+      for (const inner of productInners(complete)) {
+        const rank = quickRank(inner)
+        if (rank && window.canSkip(rank.discount, rank.inStock)) {
+          window.note()
+          continue
+        }
+        const product = productFromNode(readFields(inner), merchant)
+        if (!product) continue
+        window.note()
+        window.add(product)
+      }
+    },
+    finish(): PartnerAdsParseResult {
+      return {
+        products: window.products(),
+        seen: window.seen,
+        truncated: window.truncated,
+      }
+    },
+  }
+}
+
+class ProductWindow {
+  seen = 0
+  private readonly kept: FeedProduct[] = []
+  private heap: FeedProduct[] | null = null
+
+  constructor(private readonly limit: number) {}
+
+  get truncated() {
+    return this.heap != null
+  }
+
+  note() {
+    this.seen += 1
+  }
+
+  canSkip(discount: number, inStock: boolean) {
+    if (!this.heap || this.heap.length === 0) return false
+    const worst = this.heap[0]
+    const worstDiscount = feedDiscount(worst)
+    if (discount > worstDiscount) return false
+    if (discount < worstDiscount) return true
+    return !(inStock && worst.inStock === false)
+  }
+
+  add(product: FeedProduct) {
+    if (!Number.isFinite(this.limit) || (this.heap == null && this.kept.length < this.limit)) {
+      this.kept.push(product)
+      return
+    }
+    if (!this.heap) {
+      this.heap = []
+      for (const item of this.kept) this.push(item)
+      this.kept.length = 0
+    }
+    if (this.heap.length > 0 && compareFeedPriority(product, this.heap[0]) < 0) {
+      this.pop()
+      this.push(product)
+    }
+  }
+
+  products() {
+    if (!this.heap) return this.kept
+    return [...this.heap].sort(compareFeedPriority)
+  }
+
+  private push(product: FeedProduct) {
+    const heap = this.heap!
+    heap.push(product)
+    let index = heap.length - 1
+    while (index > 0) {
+      const parent = (index - 1) >> 1
+      if (!worseFeedProduct(heap[index], heap[parent])) break
+      ;[heap[index], heap[parent]] = [heap[parent], heap[index]]
+      index = parent
+    }
+  }
+
+  private pop() {
+    const heap = this.heap!
+    const last = heap.pop()
+    if (!heap.length || !last) return
+    heap[0] = last
+    let index = 0
+    while (true) {
+      const left = index * 2 + 1
+      const right = left + 1
+      let worst = index
+      if (left < heap.length && worseFeedProduct(heap[left], heap[worst])) worst = left
+      if (right < heap.length && worseFeedProduct(heap[right], heap[worst])) worst = right
+      if (worst === index) break
+      ;[heap[index], heap[worst]] = [heap[worst], heap[index]]
+      index = worst
+    }
+  }
+}
+
+function plainTag(inner: string, tag: string) {
+  const open = `<${tag}>`
+  const start = inner.indexOf(open)
+  if (start < 0) return ''
+  const from = start + open.length
+  const end = inner.indexOf(`</${tag}>`, from)
+  if (end < 0) return ''
+  return inner.slice(from, end)
+}
+
+/** Price and stock only, so rows that cannot enter the cap skip field decoding. */
+function quickRank(inner: string) {
+  const id = plainTag(inner, 'produktid') || plainTag(inner, 'productid') || plainTag(inner, 'vareid') || plainTag(inner, 'sku') || plainTag(inner, 'id')
+  const price = parsePrice(plainTag(inner, 'nypris') || plainTag(inner, 'price') || plainTag(inner, 'currentprice') || plainTag(inner, 'pris'))
+  if (!id.trim() || price == null || price <= 0) return null
+  const referenceRaw = plainTag(inner, 'glpris') || plainTag(inner, 'oldprice') || plainTag(inner, 'referenceprice') || plainTag(inner, 'forpris')
+  const reference = referenceRaw ? parsePrice(referenceRaw) : null
+  const stockRaw = plainTag(inner, 'lagerantall') || plainTag(inner, 'lagerstatus') || plainTag(inner, 'instock') || plainTag(inner, 'stock') || plainTag(inner, 'availability') || plainTag(inner, 'lager')
+  const discount = reference != null && reference > price ? 1 - price / reference : 0
+  return { discount, inStock: parseInStock(stockRaw) }
+}
+
+function feedDiscount(product: FeedProduct) {
+  if (!product.referencePrice || product.referencePrice <= product.currentPrice) return 0
+  return 1 - product.currentPrice / product.referencePrice
+}
+
+/** Lower (negative) when `a` should be kept ahead of `b`. */
+function compareFeedPriority(a: FeedProduct, b: FeedProduct) {
+  const discount = feedDiscount(b) - feedDiscount(a)
+  if (discount) return discount
+  const stock = Number(b.inStock !== false) - Number(a.inStock !== false)
+  if (stock) return stock
+  return a.id.localeCompare(b.id)
+}
+
+function worseFeedProduct(a: FeedProduct, b: FeedProduct) {
+  return compareFeedPriority(a, b) > 0
+}
+
+function lastProductEnd(buffer: string) {
+  let end = -1
+  for (const tag of PRODUCT_TAGS) {
+    const close = `</${tag}>`
+    let index = buffer.lastIndexOf(close)
+    if (index < 0) index = buffer.toLowerCase().lastIndexOf(close)
+    if (index >= 0) end = Math.max(end, index + close.length)
+  }
+  return end
+}
+
+function productInners(fragment: string) {
+  const inners: string[] = []
+  const re = /<(produkt|product|item|vare)\b[^>]*>([\s\S]*?)<\/\1>/gi
+  for (const match of fragment.matchAll(re)) inners.push(match[2] ?? '')
+  return inners
+}
+
+function feedCharset(head: string, contentType?: string | null) {
+  const declared = /encoding=["']([^"']+)["']/i.exec(head)?.[1]
+  const header = /charset=([^;\s]+)/i.exec(contentType ?? '')?.[1]
+  return normalizeCharset(declared || header || 'utf-8')
+}
+
+function concatBytes(parts: Uint8Array[]) {
+  const total = parts.reduce((sum, part) => sum + part.length, 0)
+  const merged = new Uint8Array(total)
+  let offset = 0
+  for (const part of parts) {
+    merged.set(part, offset)
+    offset += part.length
+  }
+  return merged
+}
+
+/**
  * Creates a Partner-ads deeplink from an actual link template supplied by
  * Partner-ads. DealRadar never guesses the Partner-ads tracking domain or IDs.
  * The template should be copied from Partner-ads' generated PRODUCT/text link.
@@ -242,17 +448,74 @@ export async function fetchPartnerAdsFeed(feedUrl: string, merchant: string, opt
   if (!feedUrl.startsWith('https://')) throw new Error('Partner-ads feed URL must use HTTPS')
 
   const request: RequestInit & { next?: { revalidate: number } } = {
-    signal: AbortSignal.timeout(30000),
+    signal: AbortSignal.timeout(45000),
   }
   if (options?.fresh) request.cache = 'no-store'
   else request.next = { revalidate: 900 }
 
   const response = await fetch(feedUrl, request)
   if (!response.ok) throw new Error(`Partner-ads feed returned HTTP ${response.status}`)
+  if (!response.body) throw new Error('Partner-ads feed returned an empty body')
 
-  const xml = decodeFeedXml(new Uint8Array(await response.arrayBuffer()), response.headers.get('content-type'))
-  const error = partnerAdsFeedError(xml)
-  if (error) throw new Error(error)
+  const parser = createPartnerAdsParser(merchant, MAX_PRODUCTS_PER_FEED)
+  const reader = response.body.getReader()
+  const contentType = response.headers.get('content-type')
+  const prelude: Uint8Array[] = []
+  let preludeBytes = 0
+  let decoder: TextDecoder | null = null
+  let head = ''
 
-  return parsePartnerAdsXml(xml, merchant)
+  const consume = (bytes: Uint8Array, stream: boolean) => {
+    const text = decoder!.decode(bytes, { stream })
+    if (head.length < 4000) head += text.slice(0, 4000 - head.length)
+    parser.push(text)
+  }
+
+  while (true) {
+    const { done, value } = await reader.read()
+    if (done) break
+    if (!decoder) {
+      prelude.push(value)
+      preludeBytes += value.byteLength
+      if (preludeBytes < 240) continue
+      const merged = concatBytes(prelude)
+      prelude.length = 0
+      const preview = new TextDecoder('iso-8859-1').decode(merged.subarray(0, 240))
+      decoder = decoderFor(feedCharset(preview, contentType))
+      consume(merged, true)
+      continue
+    }
+    consume(value, true)
+  }
+
+  if (!decoder) {
+    const merged = concatBytes(prelude)
+    const preview = new TextDecoder('iso-8859-1').decode(merged.subarray(0, 240))
+    decoder = decoderFor(feedCharset(preview, contentType))
+    consume(merged, false)
+  } else {
+    const tail = decoder.decode()
+    if (tail) {
+      if (head.length < 4000) head += tail.slice(0, 4000 - head.length)
+      parser.push(tail)
+    }
+  }
+
+  const parsed = parser.finish()
+  if (parsed.products.length === 0) {
+    const error = partnerAdsFeedError(head)
+    if (error) throw new Error(error)
+  } else if (parsed.truncated) {
+    console.warn(`DealRadar kept ${parsed.products.length} of ${parsed.seen} products from ${merchant}`)
+  }
+
+  return parsed.products
+}
+
+function decoderFor(charset: string) {
+  try {
+    return new TextDecoder(charset)
+  } catch {
+    return new TextDecoder('iso-8859-1')
+  }
 }
