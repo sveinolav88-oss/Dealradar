@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { isAdminAuthorized, unauthorizedResponse } from '../../../../src/lib/admin-auth'
-import { getPartnerProgram, loadPartnerFeed, partnerPrograms } from '../../../../src/lib/partners/registry'
+import { activePartnerPrograms, loadPartnerFeed } from '../../../../src/lib/partners/registry'
 
 export const dynamic = 'force-dynamic'
 export const maxDuration = 60
@@ -9,9 +9,10 @@ export async function GET(request: Request) {
   if (!isAdminAuthorized(request.headers.get('authorization'))) return unauthorizedResponse()
 
   const key = new URL(request.url).searchParams.get('partner')
-  const programs = key ? partnerPrograms.filter((program) => program.key === key) : partnerPrograms
-  if (key && !getPartnerProgram(key)) {
-    return NextResponse.json({ ok: false, error: `Unknown partner "${key}". Use one of: ${partnerPrograms.map((program) => program.key).join(', ')}` }, { status: 404 })
+  const active = activePartnerPrograms()
+  const programs = key ? active.filter((program) => program.key === key) : active
+  if (key && programs.length === 0) {
+    return NextResponse.json({ ok: false, error: `Unknown partner "${key}". Use one of: ${active.map((program) => program.key).join(', ')}` }, { status: 404 })
   }
 
   const results = await Promise.allSettled(programs.map(async (program) => {

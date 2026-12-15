@@ -15,6 +15,8 @@ export type PartnerProgram = {
   cookieDays?: number
   discountCode?: string
   approved: boolean
+  /** Set false to keep the program in the registry without fetching it. */
+  enabled?: boolean
 }
 
 export const partnerPrograms: PartnerProgram[] = [
@@ -56,6 +58,8 @@ export const partnerPrograms: PartnerProgram[] = [
     cookieDays: 40,
     discountCode: 'BM10BTGA',
     approved: true,
+    // Left the Partner-ads program. A non-empty BYMOLLER_FEED_URL turns it back on.
+    enabled: false,
   },
   {
     key: 'aktivvinter',
@@ -161,8 +165,17 @@ const templateOverrides: Record<string, string | undefined> = {
   satana: process.env.SATANA_PRODUCT_LINK_TEMPLATE,
 }
 
+export function isProgramEnabled(program: PartnerProgram) {
+  if (program.key === 'bymoller' && process.env.BYMOLLER_FEED_URL?.trim()) return true
+  return program.enabled !== false
+}
+
+export function activePartnerPrograms() {
+  return partnerPrograms.filter(isProgramEnabled)
+}
+
 export function getPartnerProgram(key: string) {
-  return partnerPrograms.find((program) => program.key === key) ?? null
+  return activePartnerPrograms().find((program) => program.key === key) ?? null
 }
 
 export function programFeedUrl(program: PartnerProgram) {
@@ -174,7 +187,7 @@ export function programAffiliateTemplate(program: PartnerProgram) {
 }
 
 export async function loadPartnerFeed(program: PartnerProgram, options?: { fresh?: boolean }): Promise<FeedProduct[]> {
-  if (!program.approved) return []
+  if (!program.approved || !isProgramEnabled(program)) return []
   const products = await fetchPartnerAdsFeed(programFeedUrl(program), program.merchant, options)
   const template = programAffiliateTemplate(program)
 

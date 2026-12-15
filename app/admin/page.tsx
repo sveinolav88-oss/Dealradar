@@ -62,10 +62,6 @@ export default async function AdminPage() {
           </table>
         </section>
 
-        {result.errors.some((error) => /feedid findes ikke/i.test(error.error)) && (
-          <p style={{ color: '#ffb4a8', lineHeight: 1.5 }}>ByMoller-feeden svarer at feed-ID-en ikke finnes. Den må rettes i Partner-ads. DealRadar gjetter ikke en ny id.</p>
-        )}
-
         <section style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(280px,1fr))', gap: 16, marginTop: 20 }}>
           <Panel title="Klikk siste 30 dager" items={clicks ? clicks.rows.map((row) => [row.merchant, String(row.clicks)] as [string, string]) : [['Database', databaseConfigured() ? 'tabell utilgjengelig' : 'DATABASE_URL er ikke satt']]} />
           <Panel title="Publiseringsregler" items={[

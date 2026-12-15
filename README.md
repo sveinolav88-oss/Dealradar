@@ -6,7 +6,7 @@
 
 ## What is live
 
-Nine Partner-ads programs are configured in `src/lib/partners/registry.ts`. Feeds use Danish/Norwegian tags (`<produkt>`, `<produktnavn>`, `<produktid>`) and are decoded as the encoding declared in the XML, usually ISO-8859-1. A response that is an error page, including ByMoller's `Fejl: Feedid findes ikke.`, is a failed feed even though it contains `<`.
+Eight Partner-ads programs are active in `src/lib/partners/registry.ts`. ByMoller is kept in the registry with `enabled: false` and is not fetched. Set `BYMOLLER_FEED_URL` to turn it back on. Feeds use Danish/Norwegian tags (`<produkt>`, `<produktnavn>`, `<produktid>`) and are decoded as the encoding declared in the XML, usually ISO-8859-1. A response that is an error page is a failed feed even when it contains `<`.
 
 `/deals` shows up to 100 deduped deals. Size and color variants of the same product are one card. The default order still follows Deal Score, but one shop cannot fill the whole page: after two cards in a row from the same merchant, the next card is the best remaining deal from another shop, and no merchant contributes more than 30 of the 100. Categories are a fixed list. A feed category that is really the product name is ignored and the product is classified from its name, brand and shop. Product URLs are `/deals/{merchant}/{name}--{id}`. Older `/deals/{slug}?id=` links redirect there. `/kategorier` lists the categories those deals fall into.
 
@@ -53,7 +53,6 @@ Do not commit real values.
 
 ## Owner actions
 
-- ByMoller feed id `245` is rejected by Partner-ads (`Fejl: Feedid findes ikke.`). Replace `feedId` / `feedUrl` in the registry, or set `BYMOLLER_FEED_URL`, after Partner-ads issues a valid id. The code will not invent one.
 - Create the Supabase schema from `db/schema.sql` and set `DATABASE_URL` plus `CRON_SECRET` so history and clicks persist. The product upsert matches the partial unique index on `products.external_id`.
 - Set `ADMIN_PASSWORD` (and optionally `ADMIN_USER`) or `/admin` and the feed preview stay closed.
 - Turn on Vercel Web Analytics in the project settings.
