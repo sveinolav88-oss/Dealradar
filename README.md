@@ -16,6 +16,8 @@ Shop buttons go through `/api/out`, which records a click when the database is a
 
 Vercel Web Analytics is mounted in the root layout. Enable it in the Vercel project. It does not need an environment variable.
 
+Canonical host is `https://www.dealradar.no`. The daily cron pings IndexNow with the public key in `public/51d3b14f5971c36c9abab92a520ba948.txt` after price ingest. Landing pages under `/tilbud` are left out of the sitemap when fewer than three deals match.
+
 ## Stack
 
 Next.js 16 / TypeScript / PostgreSQL (Supabase) / Vercel. Apply `db/schema.sql` before the cron or click log will do anything.

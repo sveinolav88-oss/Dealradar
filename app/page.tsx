@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { CATALOG_CATEGORIES } from '../src/lib/categories';
+import { organizationJsonLd, websiteJsonLd } from '../src/lib/seo';
 import { categoryPath } from '../src/lib/urls';
 
 const featureIcons = [
@@ -26,6 +27,8 @@ const faqs = [
 export default function Home() {
   return (
     <div className="site">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationJsonLd()) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteJsonLd()) }} />
       <nav className="nav">
         <a className="brand" href="#top" aria-label="DealRadar hjem"><span className="brandmark">◉</span><span>DealRadar</span></a>
         <div className="navlinks"><Link href="/deals" className="nav-deals">Deals <span>→</span></Link><a href="#how">Slik fungerer det</a><Link href="/kategorier">Kategorier</Link><a href="#score">Deal Score</a><a href="#about">Om oss</a></div>
@@ -70,7 +73,7 @@ export default function Home() {
         <section className="alerts" id="launch"><div className="alert-copy"><span className="pill">LIVE</span><h2>Finn deals som faktisk er gode.</h2><p>DealRadar kobler på godkjente partnerkilder og analyserer produkter etter pris, historikk, sammenligning og tilgjengelighet.</p><div className="launch-box"><div className="launch-icon">✦</div><div><strong>Se dagens deals</strong><span>Produkter som passerer DealRadar-motoren vises på deals-siden.</span></div></div><small>Affiliate-lenker vil alltid være tydelig merket. DealRadar skal være en tjeneste du kan stole på.</small></div><div className="phone-wrap"><div className="floating bell">✦</div><div className="floating percent">%</div><div className="phone"><div className="phone-top">◉ DealRadar <span>→</span></div><div className="phone-flame">✦</div><strong>Ny toppdeal funnet!</strong><p>Eksempel på fremtidig varsel</p><div className="phone-price">1 990 kr <span>−28%</span></div><Link href="/deals">Se deals →</Link></div></div></section>
       </main>
 
-      <footer className="footer" id="about"><div className="footer-brand"><span className="brandmark">◉</span><div><b>DealRadar</b><p>Vi finner deals som faktisk er gode.<br />Basert på data. Ikke syns.</p></div></div><div className="footer-links"><Link href="/deals">Alle deals</Link><a href="#how">Slik fungerer det</a><Link href="/kategorier">Kategorier</Link><Link href="/personvern">Personvern</Link><Link href="/affiliate">Affiliate-disclosure</Link><a href="mailto:hei@dealradar.no">Kontakt</a></div><div className="copyright">© 2026 DealRadar.no<br />Alle rettigheter reservert.</div></footer>
+      <footer className="footer" id="about"><div className="footer-brand"><span className="brandmark">◉</span><div><b>DealRadar</b><p>Vi finner deals som faktisk er gode.<br />Basert på data. Ikke syns.</p></div></div><div className="footer-links"><Link href="/deals">Alle deals</Link><Link href="/dagens-beste-tilbud">Dagens beste</Link><Link href="/kategorier">Kategorier</Link><Link href="/tilbud/vinterjakker">Vinterjakker</Link><Link href="/tilbud/ski-og-skiutstyr">Ski</Link><Link href="/tilbud/sokker">Sokker</Link><Link href="/romjulssalg">Romjulssalg</Link><Link href="/januarsalg">Januarsalg</Link><a href="#how">Slik fungerer det</a><Link href="/personvern">Personvern</Link><Link href="/affiliate">Affiliate</Link><a href="mailto:hei@dealradar.no">Kontakt</a></div><div className="copyright">© 2026 DealRadar.no<br />Alle rettigheter reservert.</div></footer>
     </div>
   );
 }

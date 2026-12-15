@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server'
 import { getAllPartnerDeals } from '../../../../src/lib/all-partner-deals'
+import { pingIndexNow } from '../../../../src/lib/indexnow'
 import { databaseConfigured, persistDealSnapshot } from '../../../../src/lib/persistence'
+import { indexableUrls } from '../../../../src/lib/seo'
 
 export const dynamic = 'force-dynamic'
 export const maxDuration = 60
@@ -23,6 +25,12 @@ export async function GET(request: Request) {
   try {
     const result = await getAllPartnerDeals({ fresh: true })
     const snapshot = await persistDealSnapshot(result.candidates)
+    let indexNow: { ok: boolean; submitted?: number; status?: number; error?: string } = { ok: false }
+    try {
+      indexNow = await pingIndexNow(indexableUrls(result.catalog))
+    } catch (error) {
+      indexNow = { ok: false, error: error instanceof Error ? error.message : 'IndexNow failed' }
+    }
 
     return NextResponse.json({
       ok: true,
@@ -32,6 +40,7 @@ export async function GET(request: Request) {
       priceHistory: result.priceHistory,
       publishable: result.publishableCount,
       dealsConsidered: result.candidates.length,
+      indexNow,
       ...snapshot,
     })
   } catch (error) {

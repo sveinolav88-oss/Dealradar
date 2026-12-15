@@ -1,7 +1,10 @@
+import Image from 'next/image';
 import Link from 'next/link';
 import DealStyles from './deal-styles';
+import { Breadcrumbs } from '../components/breadcrumbs';
 import { outboundHref } from '../../src/lib/outbound';
-import { productPath } from '../../src/lib/urls';
+import { absoluteUrl } from '../../src/lib/site';
+import { categoryPath, productPath } from '../../src/lib/urls';
 
 const money = new Intl.NumberFormat('nb-NO', { style: 'currency', currency: 'NOK', maximumFractionDigits: 0 });
 
@@ -33,35 +36,26 @@ export function DealView({ deal, related }: { deal: DealViewDeal; related: DealV
     image: deal.imageUrl ? [deal.imageUrl] : undefined,
     offers: {
       '@type': 'Offer',
-      url: `https://dealradar.no${canonicalPath}`,
+      url: absoluteUrl(canonicalPath),
       priceCurrency: 'NOK',
       price: deal.currentPrice,
       availability: deal.inStock ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
       seller: { '@type': 'Organization', name: deal.merchant },
     },
   };
-  const breadcrumbSchema = {
-    '@context': 'https://schema.org',
-    '@type': 'BreadcrumbList',
-    itemListElement: [
-      { '@type': 'ListItem', position: 1, name: 'DealRadar', item: 'https://dealradar.no/' },
-      { '@type': 'ListItem', position: 2, name: 'Deals', item: 'https://dealradar.no/deals' },
-      { '@type': 'ListItem', position: 3, name: deal.name, item: `https://dealradar.no${canonicalPath}` },
-    ],
-  };
-
   return <><DealStyles /><main className="detail-page">
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(productSchema) }} />
-    <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }} />
     <header className="deals-header">
       <Link href="/" className="deals-brand"><span className="brandmark">◉</span>DealRadar</Link>
       <Link href="/deals" className="back-link">← Alle deals</Link>
     </header>
     <div className="detail-wrap">
-      <div className={deal.imageUrl ? 'detail-art has-image' : 'detail-art'} style={deal.imageUrl ? { backgroundImage: `url(${deal.imageUrl})` } : undefined}>
-        <span>{deal.category}</span>{deal.imageUrl ? null : <b>◉</b>}
+      <div className={deal.imageUrl?.startsWith('https://') ? 'detail-art has-image' : 'detail-art'}>
+        {deal.imageUrl?.startsWith('https://') ? <Image src={deal.imageUrl} alt={deal.name} fill sizes="(max-width: 900px) 100vw, 430px" style={{ objectFit: 'contain' }} /> : <b>◉</b>}
+        <span>{deal.category}</span>
       </div>
       <article className="detail-content">
+        <Breadcrumbs items={[{ name: 'DealRadar', path: '/' }, { name: 'Deals', path: '/deals' }, { name: deal.category, path: categoryPath(deal.category) }, { name: deal.name, path: canonicalPath }]} />
         <div className="live-detail-badges"><span className="live-badge">LIVE DEAL</span><span className="merchant-badge">{deal.merchant}</span></div>
         <p className="detail-brand">{deal.merchant}</p>
         <h1>{deal.name}</h1>

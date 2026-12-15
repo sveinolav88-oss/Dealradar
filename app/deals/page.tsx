@@ -4,11 +4,18 @@ import DealStyles from './deal-styles';
 import { DealCard } from './deal-card';
 import { getAllPartnerDeals } from '../../src/lib/all-partner-deals';
 import { CATALOG_CATEGORIES } from '../../src/lib/categories';
+import { itemListJsonLd } from '../../src/lib/seo';
 
 export const metadata: Metadata = {
   title: 'Dagens deals – ekte prisfall og DealRadar Score',
   description: 'Se produkter som passerer DealRadars terskel basert på pris, tilgjengelighet og dokumenterte datapunkter fra aktive partnerfeeds.',
   alternates: { canonical: '/deals' },
+  openGraph: {
+    title: 'Dagens deals',
+    description: 'Se produkter som passerer DealRadar Score hos godkjente norske nettbutikker.',
+    url: '/deals',
+    locale: 'nb_NO',
+  },
 };
 
 export const dynamic = 'force-dynamic';
@@ -40,8 +47,8 @@ export default async function DealsPage({ searchParams }: { searchParams: Promis
   const publishable = ranked.slice(0, 100);
   const matchCount = browsingDefault ? result.publishableCount : result.catalog.filter(matches).length;
 
-  return <><DealStyles /><main className="deals-page">
-    <header className="deals-header"><Link href="/" className="deals-brand"><span className="brandmark">◉</span>DealRadar</Link><div className="deals-nav"><Link href="/">Forsiden</Link><Link href="/deals">Alle deals</Link><Link href="/kategorier">Kategorier</Link></div></header>
+  return <><DealStyles /><script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(itemListJsonLd('Dagens deals', publishable)) }} /><main className="deals-page">
+    <header className="deals-header"><Link href="/" className="deals-brand"><span className="brandmark">◉</span>DealRadar</Link><div className="deals-nav"><Link href="/">Forsiden</Link><Link href="/dagens-beste-tilbud">Dagens beste</Link><Link href="/deals">Alle deals</Link><Link href="/kategorier">Kategorier</Link></div></header>
 
     <section className="deals-hero"><div><span className="eyebrow light">DEALRADAR · LIVE</span><h1>Deals som tåler et nærmere blikk.</h1><p>Vi analyserer ekte produktdata fra {result.partnerCount} aktive partnerprogrammer og løfter frem produktene som faktisk passerer DealRadar-motoren.</p></div><div className="method-card"><span>SCORING</span><strong>Pris + referanse + tilgjengelighet</strong><small>Kun produkter fra godkjente partnerprogrammer med gyldig tracking kan publiseres som affiliate-deals.</small></div></section>
 

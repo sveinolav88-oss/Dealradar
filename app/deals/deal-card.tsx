@@ -1,3 +1,4 @@
+import Image from 'next/image';
 import Link from 'next/link';
 import { productPath } from '../../src/lib/urls';
 
@@ -21,7 +22,10 @@ export function DealCard({ deal }: { deal: DealCardDeal }) {
     : 0;
   return (
     <Link className="deal-card" href={productPath(deal)}>
-      <div className={deal.imageUrl ? 'deal-art has-image' : 'deal-art'} style={deal.imageUrl ? { backgroundImage: `url(${deal.imageUrl})` } : undefined}><span>{deal.category}</span>{deal.imageUrl ? null : <b>◉</b>}</div>
+      <div className={deal.imageUrl?.startsWith('https://') ? 'deal-art has-image' : 'deal-art'}>
+        {deal.imageUrl?.startsWith('https://') ? <Image src={deal.imageUrl} alt={deal.name} fill sizes="(max-width: 560px) 100vw, (max-width: 900px) 50vw, 280px" style={{ objectFit: 'contain' }} /> : <b>◉</b>}
+        <span>{deal.category}</span>
+      </div>
       <div className="deal-body">
         <div className="deal-meta"><span>{deal.merchant}</span><strong>{deal.score.score}/100</strong></div>
         <h3>{deal.name}</h3>

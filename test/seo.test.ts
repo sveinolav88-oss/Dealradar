@@ -1,0 +1,50 @@
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { test } from 'node:test'
+import { INDEXNOW_KEY, indexNowPayload } from '../src/lib/indexnow'
+import { dealsForTopic, indexableTopics, topicLandings } from '../src/lib/landings'
+import { buildSitemap, robotsConfig } from '../src/lib/seo'
+
+const sampleDeals = [
+  { id: '1', name: 'Didriksons parkas', brand: 'Didriksons', category: 'Vintersport', merchant: 'AktivVinter.no', score: { score: 70 } },
+  { id: '2', name: 'Helly Hansen skijakke', brand: 'Helly Hansen', category: 'Vintersport', merchant: 'AktivVinter.no', score: { score: 80 } },
+  { id: '3', name: 'Dunjakke dame', brand: null, category: 'Klær og sko', merchant: 'Satana.no', score: { score: 66 } },
+  { id: '4', name: 'Ullsokker', brand: null, category: 'Klær og sko', merchant: 'Kule Sokker', score: { score: 65 } },
+]
+
+test('robots points at the www sitemap and hides admin and api', () => {
+  const robots = robotsConfig()
+  assert.equal(robots.sitemap, 'https://www.dealradar.no/sitemap.xml')
+  assert.deepEqual(robots.rules, { userAgent: '*', allow: '/', disallow: ['/admin', '/api/'] })
+})
+
+test('sitemap includes home, lists, indexable landings and each deal', () => {
+  const entries = buildSitemap(new Date('2026-12-15T00:00:00Z'), sampleDeals)
+  const urls = entries.map((entry) => entry.url)
+  assert.ok(urls.includes('https://www.dealradar.no/'))
+  assert.ok(urls.includes('https://www.dealradar.no/deals'))
+  assert.ok(urls.includes('https://www.dealradar.no/kategorier'))
+  assert.ok(urls.includes('https://www.dealradar.no/kategorier/vintersport'))
+  assert.ok(urls.includes('https://www.dealradar.no/dagens-beste-tilbud'))
+  assert.ok(urls.includes('https://www.dealradar.no/romjulssalg'))
+  assert.ok(urls.includes('https://www.dealradar.no/januarsalg'))
+  assert.ok(urls.includes('https://www.dealradar.no/tilbud/vinterjakker'))
+  assert.equal(urls.some((url) => url.includes('/tilbud/hundeutstyr')), false)
+  assert.ok(entries.every((entry) => entry.lastModified instanceof Date))
+  assert.equal(urls.filter((url) => url.includes('/deals/')).length, sampleDeals.length)
+})
+
+test('topic pages need at least three matching deals before they are indexed', () => {
+  assert.equal(dealsForTopic(sampleDeals, topicLandings[0]).length, 3)
+  assert.equal(indexableTopics(sampleDeals).some((landing) => landing.slug === 'vinterjakker'), true)
+  assert.equal(indexableTopics(sampleDeals).some((landing) => landing.slug === 'sokker'), false)
+})
+
+test('IndexNow payload uses the public key file', () => {
+  const keyFile = readFileSync(new URL(`../public/${INDEXNOW_KEY}.txt`, import.meta.url), 'utf8').trim()
+  assert.equal(keyFile, INDEXNOW_KEY)
+  const payload = indexNowPayload(['https://www.dealradar.no/deals', 'https://example.com/nope', 'https://www.dealradar.no/deals'])
+  assert.equal(payload.host, 'www.dealradar.no')
+  assert.equal(payload.keyLocation, `https://www.dealradar.no/${INDEXNOW_KEY}.txt`)
+  assert.deepEqual(payload.urlList, ['https://www.dealradar.no/deals'])
+})
