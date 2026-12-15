@@ -1,6 +1,6 @@
 import { externalProductId, referenceDiscount, selectIngestionCandidates } from './ingestion'
 import { loadPriceHistory, loadTrackedExternalIds } from './price-history'
-import { loadPartnerFeed, partnerPrograms } from './partners/registry'
+import { activePartnerPrograms, loadPartnerFeed } from './partners/registry'
 import { selectDiverseDeals } from './ranking'
 import { scorePartnerProduct } from './score-product'
 import { groupVariants } from './variants'
@@ -45,12 +45,13 @@ export function getAllPartnerDeals(options?: { fresh?: boolean }) {
 }
 
 async function loadAll(options?: { fresh?: boolean }): Promise<PartnerCatalog> {
-  const results = await Promise.allSettled(partnerPrograms.map((program) => loadPartnerFeed(program, { fresh: options?.fresh })))
+  const programs = activePartnerPrograms()
+  const results = await Promise.allSettled(programs.map((program) => loadPartnerFeed(program, { fresh: options?.fresh })))
   const collected: { merchant: string; products: LoadedProduct[] }[] = []
   const errors: { merchant: string; error: string }[] = []
 
   results.forEach((result, index) => {
-    const merchant = partnerPrograms[index].merchant
+    const merchant = programs[index].merchant
     if (result.status === 'fulfilled') collected.push({ merchant, products: result.value })
     else errors.push({ merchant, error: result.reason instanceof Error ? result.reason.message : 'Ukjent feed-feil' })
   })
@@ -79,7 +80,7 @@ async function loadAll(options?: { fresh?: boolean }): Promise<PartnerCatalog> {
       publishable: catalog.filter((product) => product.merchant === feed.merchant).length,
     })),
     errors,
-    partnerCount: partnerPrograms.length,
+    partnerCount: programs.length,
     priceHistory: databaseChecked ? 'database' : 'unavailable',
     candidates: selectIngestionCandidates(scored, tracked ?? new Set()),
   }

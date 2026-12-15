@@ -10,7 +10,7 @@
 
 ## Phase 2 — live data
 - [ ] Adtraction channel approval
-- [x] Partner-ads programs connected (ByMoller feed id still needs a fix in Partner-ads)
+- [x] Partner-ads programs connected (ByMoller is disabled until the program is rejoined)
 - [x] Product feed importer for Partner-ads
 - [x] EAN/GTIN captured when the feed sends one
 - [x] Price history collection via the 03:00 UTC cron (needs `DATABASE_URL`)
