@@ -38,6 +38,54 @@ test('feed categories that are really product names are remapped', () => {
   }), 'Dyr')
 
   assert.equal(normalizeCatalogCategory({
+    name: 'Dogsome All Year Off-Road Performance Turbukse Herre',
+    merchant: 'Dogsome.no',
+    category: 'DYREEIER > Friluftsliv > Tur og sykkel',
+  }), 'Dyr')
+
+  assert.equal(normalizeCatalogCategory({
+    name: 'Eira Refleks Jakke',
+    merchant: 'Dogsome.no',
+    category: 'Dame klær og tur utstyr > DYREEIER > Friluftsliv > Jakke-Vest',
+  }), 'Dyr')
+
+  assert.equal(normalizeCatalogCategory({
+    name: 'Athletic unisex høy ankelsokk',
+    merchant: 'Kule Sokker',
+    category: 'DYREEIER',
+  }), 'Klær og sko')
+
+  assert.equal(normalizeCatalogCategory({
+    name: 'Sokk grå av bambus',
+    merchant: 'Kule Sokker',
+    category: 'DYREEIER > Kule unisex-sokker > Kule-sokker > Sokker-fottøy',
+  }), 'Klær og sko')
+
+  assert.equal(normalizeCatalogCategory({
+    name: 'Stripet sokk med søt hund',
+    merchant: 'Kule Sokker',
+    category: 'DYREEIER > Hund > Kjæledyr > Sokker-fottøy',
+  }), 'Klær og sko')
+
+  assert.equal(normalizeCatalogCategory({
+    name: 'Julius K9 Kobbel',
+    merchant: 'Annen butikk',
+    category: 'DYREEIER > Hunder > Hundekobbel',
+  }), 'Dyr')
+
+  assert.equal(normalizeCatalogCategory({
+    name: 'Gavekort',
+    merchant: 'Annen butikk',
+    category: 'DYREEIER',
+  }), 'Annet')
+
+  assert.equal(normalizeCatalogCategory({
+    name: 'Noe annet',
+    merchant: 'Annen butikk',
+    category: 'DYRE EIER',
+  }), 'Annet')
+
+  assert.equal(normalizeCatalogCategory({
     name: 'Aurora PRO solcelle lyslenke',
     brand: 'SolarCamp',
     merchant: 'SolarCamp.no',

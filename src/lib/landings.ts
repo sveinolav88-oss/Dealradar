@@ -7,6 +7,10 @@ export type TopicLanding = {
   description: string
   intro: string
   terms: string[]
+  /** Shops whose published products belong on this page even without a keyword hit. */
+  merchants?: string[]
+  /** When set, keyword terms match only inside this catalog category. */
+  category?: string
 }
 
 export const topicLandings: TopicLanding[] = [
@@ -32,7 +36,9 @@ export const topicLandings: TopicLanding[] = [
     h1: 'Hundeutstyr på tilbud',
     description: 'Utstyr til hund fra partnerbutikker, filtrert med DealRadar Score.',
     intro: 'Her er hundeutstyr som ligger i feedene akkurat nå og som har en gyldig sporingslenke. Vi tar ikke med varer bare fordi de har en høy førpris. Se lagerstatus og innhold hos butikken.',
-    terms: ['hund', 'hunde', 'valp'],
+    terms: ['hund', 'hunde', 'valp', 'bånd', 'sele', 'halsbånd', 'hundeseng', 'kobbel', 'leiebånd', 'hundesele', 'kennel'],
+    merchants: ['dogsome'],
+    category: 'Dyr',
   },
   {
     slug: 'barneklaer',
@@ -72,10 +78,13 @@ export type MatchableDeal = {
   name: string
   brand?: string | null
   category: string
+  merchant?: string
 }
 
 export function dealsForTopic<T extends MatchableDeal>(deals: T[], landing: TopicLanding) {
   return deals.filter((deal) => {
+    if (deal.merchant && landing.merchants?.some((merchant) => fold(deal.merchant ?? '').includes(fold(merchant)))) return true
+    if (landing.category && deal.category !== landing.category) return false
     const haystack = fold(`${deal.name} ${deal.brand ?? ''} ${deal.category}`)
     return landing.terms.some((term) => hasTerm(haystack, term))
   })

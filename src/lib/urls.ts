@@ -9,6 +9,9 @@ export function slugify(value: string) {
     .toLowerCase()
     .normalize('NFKD')
     .replace(/[\u0300-\u036f]/g, '')
+    .replace(/æ/g, 'ae')
+    .replace(/ø/g, 'o')
+    .replace(/å/g, 'a')
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, '')
     .slice(0, 80)
@@ -29,6 +32,14 @@ export function productPath(deal: DealRef) {
 
 export function categoryPath(category: string) {
   return `/kategorier/${categorySlug(category)}`
+}
+
+/** Old category slugs from before æ/ø/å were transliterated. Permanent redirects keep them alive. */
+export function legacyCategoryRedirects() {
+  return [
+    { source: '/kategorier/kl-r-og-sko', destination: categoryPath('Klær og sko'), permanent: true as const },
+    { source: '/kategorier/skj-nnhet-og-personlig-pleie', destination: categoryPath('Skjønnhet og personlig pleie'), permanent: true as const },
+  ]
 }
 
 export function parseProductSegment(segment: string) {
