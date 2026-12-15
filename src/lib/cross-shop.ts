@@ -38,7 +38,7 @@ export function groupAcrossShops<T extends CrossShopProduct>(products: T[]): Arr
   return tagged
     .sort((left, right) => left.sourceIndex - right.sourceIndex)
     .map((item) => {
-      const product = { ...item }
+      const product: T & { shopCount: number; sourceIndex?: number } = { ...item }
       delete product.sourceIndex
       return product as T & { shopCount: number }
     })
