@@ -22,7 +22,7 @@ export type DealCardDeal = {
   shopCount?: number
 }
 
-export function DealCard({ deal }: { deal: DealCardDeal }) {
+export function DealCard({ deal, priority = false }: { deal: DealCardDeal; priority?: boolean }) {
   const discount = deal.referencePrice && deal.referencePrice > deal.currentPrice
     ? Math.round((1 - deal.currentPrice / deal.referencePrice) * 100)
     : 0
@@ -36,7 +36,7 @@ export function DealCard({ deal }: { deal: DealCardDeal }) {
     <article className="deal-card">
       <Link className="deal-card-main" href={href}>
         <div className={deal.imageUrl?.startsWith('https://') ? 'deal-art has-image' : 'deal-art'}>
-          {deal.imageUrl?.startsWith('https://') ? <Image src={deal.imageUrl} alt="" fill sizes="(max-width: 560px) 100vw, (max-width: 900px) 50vw, 280px" style={{ objectFit: 'contain' }} /> : <b>◉</b>}
+          {deal.imageUrl?.startsWith('https://') ? <Image src={deal.imageUrl} alt="" fill unoptimized priority={priority} fetchPriority={priority ? 'high' : 'auto'} sizes="(max-width: 560px) 100vw, (max-width: 900px) 50vw, 280px" style={{ objectFit: 'contain' }} /> : <b>◉</b>}
           <span>{deal.category}</span>
         </div>
         <div className="deal-body">

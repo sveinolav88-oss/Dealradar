@@ -64,7 +64,8 @@ export default async function Home() {
         <div className="hero-lead">
           <span className="eyebrow">DEALRADAR · LIVE DEALS</span>
           <h1>Ikke stol på<br /><span>førprisen.</span></h1>
-          <p>DealRadar viser tilbud fra norske nettbutikker og skiller en dokumentert lav pris fra en rabatt butikken selv har satt. Annonselenkene er merket, og siden er gratis å bruke.</p>
+          <p className="hero-long">DealRadar viser tilbud fra norske nettbutikker og skiller en dokumentert lav pris fra en rabatt butikken selv har satt. Annonselenkene er merket, og siden er gratis å bruke.</p>
+          <p className="hero-short">Ekte tilbud fra norske nettbutikker. Annonselenkene er merket.</p>
           <div className="hero-actions">
             <Link className="primary-cta" href="/deals"><span>✦</span> Se alle deals</Link>
             <Link className="secondary-cta" href="/slik-fungerer-det">Slik fungerer det</Link>
@@ -78,14 +79,14 @@ export default async function Home() {
           <div>
             <span className="section-kicker">AKKURAT NÅ</span>
             <h2 id="home-deals-title">Sterkeste deals nå</h2>
-            <p>Samme rekkefølge som på deals-siden: høyest rangert først, maks to kort på rad fra samme butikk.</p>
+            <p>De største prisfallene fra norske nettbutikker i dag.</p>
           </div>
-          <Link className="primary-cta" href="/deals">Se alle deals</Link>
+          <Link className="primary-cta home-deals-all" href="/deals">Se alle deals</Link>
         </div>
         {deals.length === 0 ? (
           <p className="home-empty">Ingen deals å vise akkurat nå. Kom tilbake om litt, eller se butikkene vi følger.</p>
         ) : (
-          <div className="deal-grid">{deals.map((deal) => <DealCard deal={deal} key={`${deal.merchant}-${deal.id}`} />)}</div>
+          <div className="deal-grid">{deals.map((deal, index) => <DealCard deal={deal} priority={index < 4} key={`${deal.merchant}-${deal.id}`} />)}</div>
         )}
       </section>
 

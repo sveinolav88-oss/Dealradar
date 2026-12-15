@@ -36,7 +36,7 @@ export function OfferListing({
             <span className="demo-badge">{deals.length} tilbud</span>
           </div>
           <p className="listing-intro">{intro}</p>
-          {deals.length === 0 ? <div className="data-note"><div className="data-note-icon">✦</div><div><h2>Ingen treff akkurat nå.</h2><p>{empty ?? 'Når partnerfeedene har tilbud som passer, vises de her.'}</p></div></div> : <div className="deal-grid">{deals.map((deal) => <DealCard deal={deal} key={`${deal.merchant}-${deal.id}`} />)}</div>}
+          {deals.length === 0 ? <div className="data-note"><div className="data-note-icon">✦</div><div><h2>Ingen treff akkurat nå.</h2><p>{empty ?? 'Når partnerfeedene har tilbud som passer, vises de her.'}</p></div></div> : <div className="deal-grid">{deals.map((deal, index) => <DealCard deal={deal} priority={index < 4} key={`${deal.merchant}-${deal.id}`} />)}</div>}
         </section>
         <SiteFooter />
       </main>

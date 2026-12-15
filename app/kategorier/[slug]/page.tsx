@@ -50,7 +50,7 @@ export default async function CategoryPage({ params }: { params: Promise<{ slug:
       <Breadcrumbs items={[{ name: 'DealRadar', path: '/' }, { name: 'Kategorier', path: '/kategorier' }, { name, path: categoryPath(name) }]} />
       <div className="deal-list-head"><div><span className="section-kicker">KATEGORI</span><h1>{copy.title}</h1></div><span className="demo-badge">{matches.length} deals</span></div>
       <p className="listing-intro">{copy.intro} Deal Score vises bare når vi har egen prishistorikk. Ellers er prosenten rabatt mot oppgitt førpris.</p>
-      {deals.length === 0 ? <div className="data-note"><div className="data-note-icon">✦</div><div><h2>Ingen deals i {name} akkurat nå.</h2><p>Kategorien finnes, men ingen publiserte tilbud landet her i denne runden. Se de andre kategoriene mens vi venter på nye varer.</p></div></div> : <div className="deal-grid">{deals.map((deal) => <DealCard deal={deal} key={`${deal.merchant}-${deal.id}`} />)}</div>}
+      {deals.length === 0 ? <div className="data-note"><div className="data-note-icon">✦</div><div><h2>Ingen deals i {name} akkurat nå.</h2><p>Kategorien finnes, men ingen publiserte tilbud landet her i denne runden. Se de andre kategoriene mens vi venter på nye varer.</p></div></div> : <div className="deal-grid">{deals.map((deal, index) => <DealCard deal={deal} priority={index < 4} key={`${deal.merchant}-${deal.id}`} />)}</div>}
     </section>
     <SiteFooter />
   </main></>;
