@@ -1,8 +1,13 @@
 import bundledSnapshot from '../../data/catalog-snapshot.json'
 import type { PartnerCatalog } from './all-partner-deals'
 import { databaseConfigured, getPool } from './db'
+import { countHistoryDays } from './deal-engine'
+import { priceMovedThisWeek } from './weekly'
 
-export type CatalogDeal = Omit<PartnerCatalog['catalog'][number], 'history30' | 'history90'>
+export type CatalogDeal = Omit<PartnerCatalog['catalog'][number], 'history30' | 'history90'> & {
+  historyDays?: number
+  weekMove?: 'drop' | 'new' | null
+}
 
 export type PublishedCatalog = {
   generatedAt: string
@@ -92,7 +97,11 @@ export async function getPublishedCatalog(): Promise<PublishedCatalog> {
 }
 
 function slimDeal(deal: PartnerCatalog['catalog'][number]): CatalogDeal {
-  const copy = { ...deal }
+  const copy = {
+    ...deal,
+    historyDays: countHistoryDays(deal.history90),
+    weekMove: priceMovedThisWeek(deal),
+  }
   delete copy.history30
   delete copy.history90
   return copy

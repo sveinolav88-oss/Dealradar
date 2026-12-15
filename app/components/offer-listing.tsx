@@ -1,8 +1,8 @@
-import Link from 'next/link'
 import DealStyles from '../deals/deal-styles'
 import { DealCard, type DealCardDeal } from '../deals/deal-card'
 import { Breadcrumbs } from './breadcrumbs'
 import { SiteFooter } from './site-footer'
+import { SiteHeader } from './site-header'
 import { itemListJsonLd } from '../../src/lib/seo'
 
 export function OfferListing({
@@ -25,14 +25,7 @@ export function OfferListing({
       <DealStyles />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(itemListJsonLd(h1, deals)) }} />
       <main className="deals-page">
-        <header className="deals-header">
-          <Link href="/" className="deals-brand"><span className="brandmark">◉</span>DealRadar</Link>
-          <div className="deals-nav">
-            <Link href="/deals">Alle deals</Link>
-            <Link href="/dagens-beste-tilbud">Dagens beste</Link>
-            <Link href="/kategorier">Kategorier</Link>
-          </div>
-        </header>
+        <SiteHeader />
         <section className="deal-list-wrap">
           <Breadcrumbs items={crumbs} />
           <div className="deal-list-head">

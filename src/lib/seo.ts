@@ -2,7 +2,7 @@ import type { MetadataRoute } from 'next'
 import { CATALOG_CATEGORIES } from './categories'
 import { indexableTopics, topicLandings, type MatchableDeal } from './landings'
 import { SITE_URL, absoluteUrl } from './site'
-import { categoryPath, productPath } from './urls'
+import { categoryPath, merchantSlug, productPath, shopPath } from './urls'
 
 export type SitemapDeal = MatchableDeal & {
   id: string
@@ -17,6 +17,12 @@ const STATIC_PATHS: { path: string; changeFrequency: MetadataRoute.Sitemap[numbe
   { path: '/dagens-beste-tilbud', changeFrequency: 'daily', priority: 0.9 },
   { path: '/romjulssalg', changeFrequency: 'daily', priority: 0.6 },
   { path: '/januarsalg', changeFrequency: 'daily', priority: 0.6 },
+  { path: '/black-friday', changeFrequency: 'weekly', priority: 0.5 },
+  { path: '/ukens-beste', changeFrequency: 'daily', priority: 0.8 },
+  { path: '/slik-fungerer-det', changeFrequency: 'monthly', priority: 0.4 },
+  { path: '/butikker', changeFrequency: 'daily', priority: 0.6 },
+  { path: '/om-oss', changeFrequency: 'yearly', priority: 0.3 },
+  { path: '/kontakt', changeFrequency: 'yearly', priority: 0.3 },
   { path: '/personvern', changeFrequency: 'yearly', priority: 0.2 },
   { path: '/affiliate', changeFrequency: 'yearly', priority: 0.2 },
 ]
@@ -53,6 +59,19 @@ export function buildSitemap(now: Date, deals: SitemapDeal[] = []): MetadataRout
       lastModified: stamp,
       changeFrequency: 'daily',
       priority: 0.8,
+    })
+  }
+
+  const seenShops = new Set<string>()
+  for (const deal of deals) {
+    const slug = merchantSlug(deal.merchant)
+    if (seenShops.has(slug)) continue
+    seenShops.add(slug)
+    pages.push({
+      url: absoluteUrl(shopPath(deal.merchant)),
+      lastModified: stamp,
+      changeFrequency: 'daily',
+      priority: 0.5,
     })
   }
 

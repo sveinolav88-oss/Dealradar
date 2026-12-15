@@ -17,7 +17,7 @@ export default async function JanuarPage() {
     <OfferListing
       eyebrow="SESONG"
       h1="Januarsalg"
-      intro="Januarsalget er tiden da vinterutstyr og klær ofte settes ned etter høysesongen. Listen er de sterkeste tilbudene i feedene nå, ikke en reklamekampanje vi har skrevet selv. Et høyt prosenttall er ikke nok alene: produktet må også passere DealRadar Score."
+      intro="Januarsalget er tiden da vinterutstyr og klær ofte settes ned etter høysesongen. Listen er de sterkeste tilbudene akkurat nå. Et høyt prosenttall er ikke nok alene: uten prishistorikk viser vi rabatten mot butikkens oppgitte førpris."
       crumbs={[{ name: 'DealRadar', path: '/' }, { name: 'Januarsalg', path: '/januarsalg' }]}
       deals={result.deals.slice(0, 48)}
     />

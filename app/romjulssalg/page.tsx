@@ -17,7 +17,7 @@ export default async function RomjulPage() {
     <OfferListing
       eyebrow="SESONG"
       h1="Romjulssalg"
-      intro="Romjulen er dagene mellom jul og nyttår, når mange butikker setter ned vintervarer. Her er tilbudene som passerer DealRadar Score akkurat nå. Vi viser butikkens egen førpris og krever en ekte affiliate-lenke. Teksten kan byttes når neste sesong starter."
+      intro="Romjulen er dagene mellom jul og nyttår, når mange butikker setter ned vintervarer. Her er tilbudene som ligger ute nå. Vi viser butikkens egen førpris, og lenken til butikken er en annonselenke."
       crumbs={[{ name: 'DealRadar', path: '/' }, { name: 'Romjulssalg', path: '/romjulssalg' }]}
       deals={result.deals.slice(0, 48)}
     />

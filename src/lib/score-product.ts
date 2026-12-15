@@ -1,5 +1,5 @@
 import { isValidAffiliateUrl } from './affiliate-guard'
-import { calculateDealScore, type PricePoint } from './deal-engine'
+import { calculateDealScore, hasEnoughPriceHistory, type PricePoint } from './deal-engine'
 
 export type PriceContext = {
   history30: PricePoint[]
@@ -28,7 +28,6 @@ export function scorePartnerProduct<T extends ScoreableProduct>(
   context: PriceContext | undefined,
   databaseChecked: boolean,
 ) {
-  const hasHistory = Boolean(context && context.history90.length > 0)
   const referencePrice = trustworthyReference(product.currentPrice, product.referencePrice)
   const score = calculateDealScore({
     currentPrice: product.currentPrice,
@@ -46,7 +45,7 @@ export function scorePartnerProduct<T extends ScoreableProduct>(
     referencePrice,
     score,
     publishable: Boolean(product.affiliateUrl && isValidAffiliateUrl(product.affiliateUrl) && score.publishable),
-    scoreSource: hasHistory ? 'history' as const : 'feed' as const,
+    scoreSource: hasEnoughPriceHistory(context?.history90) ? 'history' as const : 'feed' as const,
     history30: context?.history30,
     history90: context?.history90,
   }
