@@ -1,4 +1,12 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
+
+export const metadata: Metadata = {
+  title: 'Affiliate-merking',
+  description: 'DealRadar bruker affiliate-lenker. Provisjon endrer ikke prisen du betaler, og den gjør ikke et tilbud godt i seg selv.',
+  alternates: { canonical: '/affiliate' },
+};
+
 export default function Affiliate() {
   return <main style={{maxWidth:800,margin:'80px auto',padding:'0 24px',fontFamily:'Arial,sans-serif',lineHeight:1.7}}>
     <Link href="/">← Til DealRadar</Link>

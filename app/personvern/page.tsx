@@ -1,4 +1,12 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
+
+export const metadata: Metadata = {
+  title: 'Personvern',
+  description: 'Slik behandler DealRadar klikk, analyse og affiliate-lenker. Vi ber ikke om konto for å bruke siden.',
+  alternates: { canonical: '/personvern' },
+};
+
 export default function Personvern() {
   return <main style={{maxWidth:800,margin:'80px auto',padding:'0 24px',fontFamily:'Arial,sans-serif',lineHeight:1.7}}>
     <Link href="/">← Til DealRadar</Link>

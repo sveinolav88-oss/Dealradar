@@ -9,6 +9,7 @@ export const metadata: Metadata = {
   title: 'Kategorier',
   description: 'Bla i deal-kategorier fra aktive partnerfeeds.',
   alternates: { canonical: '/kategorier' },
+  openGraph: { title: 'Kategorier', description: 'Bla i deal-kategorier hos DealRadar.', url: '/kategorier', locale: 'nb_NO' },
 };
 
 export const dynamic = 'force-dynamic';

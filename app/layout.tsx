@@ -3,7 +3,7 @@ import { Analytics } from '@vercel/analytics/next';
 import './globals.css';
 
 export const metadata: Metadata = {
-  metadataBase: new URL('https://dealradar.no'),
+  metadataBase: new URL('https://www.dealradar.no'),
   title: {
     default: 'DealRadar – Finn deals som faktisk er gode',
     template: '%s | DealRadar',
@@ -14,7 +14,7 @@ export const metadata: Metadata = {
   openGraph: {
     type: 'website',
     locale: 'nb_NO',
-    url: 'https://dealradar.no',
+    url: 'https://www.dealradar.no',
     siteName: 'DealRadar',
     title: 'DealRadar – Finn deals som faktisk er gode',
     description: 'Prisdata, historikk og DealRadar Score gjør det enklere å skille ekte prisfall fra markedsføring.',
@@ -27,5 +27,5 @@ export const metadata: Metadata = {
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return <html lang="no"><body>{children}<Analytics /></body></html>;
+  return <html lang="nb"><body>{children}<Analytics /></body></html>;
 }
