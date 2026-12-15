@@ -71,3 +71,14 @@ create table if not exists click_events (
 
 create index if not exists click_events_uid on click_events (uid, clicked_at desc);
 create index if not exists click_events_clicked_at on click_events (clicked_at desc);
+
+-- One rendered catalog. Pages and the sitemap read this instead of downloading feeds.
+-- RLS is on with no policies so the Data API cannot read it; the table owner (DATABASE_URL) bypasses RLS.
+create table if not exists catalog_snapshots (
+  id smallint primary key,
+  generated_at timestamptz not null,
+  payload jsonb not null,
+  constraint catalog_snapshots_one_row check (id = 1)
+);
+
+alter table catalog_snapshots enable row level security;

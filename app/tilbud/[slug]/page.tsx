@@ -1,17 +1,20 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { OfferListing } from '../../components/offer-listing'
-import { getAllPartnerDeals } from '../../../src/lib/all-partner-deals'
+import { getPublishedCatalog } from '../../../src/lib/published-catalog'
 import { MIN_INDEXABLE_DEALS, dealsForTopic, topicLandings } from '../../../src/lib/landings'
 
-export const dynamic = 'force-dynamic'
-export const maxDuration = 60
+export const revalidate = 300
+
+export function generateStaticParams() {
+  return topicLandings.map((landing) => ({ slug: landing.slug }))
+}
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params
   const landing = topicLandings.find((item) => item.slug === slug)
   if (!landing) return { title: 'Tilbud ikke funnet' }
-  const result = await getAllPartnerDeals()
+  const result = await getPublishedCatalog()
   const count = dealsForTopic(result.catalog, landing).length
   return {
     title: landing.title,
@@ -26,7 +29,7 @@ export default async function TopicPage({ params }: { params: Promise<{ slug: st
   const { slug } = await params
   const landing = topicLandings.find((item) => item.slug === slug)
   if (!landing) notFound()
-  const result = await getAllPartnerDeals()
+  const result = await getPublishedCatalog()
   const deals = dealsForTopic(result.catalog, landing).slice(0, 48)
   return (
     <OfferListing

@@ -147,6 +147,28 @@ test('a large feed keeps the steepest in-stock discounts', () => {
   assert.deepEqual(parsed.products.map((product) => product.id), ['a', 'd', 'c'])
 })
 
+test('a single large chunk still keeps a late steep discount', () => {
+  const filler = Array.from({ length: 800 }, (_, index) => (
+    `<produkt><produktid>p${index}</produktid><produktnavn>Vare ${index}</produktnavn><nypris>80</nypris><glpris>100</glpris><lagerantall>in stock</lagerantall><beskrivelse>${'x'.repeat(200)}</beskrivelse></produkt>`
+  )).join('')
+  const best = '<produkt><produktid>best</produktid><produktnavn>Beste vare</produktnavn><nypris>10</nypris><glpris>100</glpris><lagerantall>in stock</lagerantall></produkt>'
+  const parser = createPartnerAdsParser('Proshop.no', 5)
+  parser.push(filler + best)
+  const parsed = parser.finish()
+  assert.equal(parsed.products.some((product) => product.id === 'best'), true)
+  assert.equal(parsed.truncated, true)
+  assert.ok(parsed.seen > 5)
+})
+
+test('feed downloads do not use the Next.js data cache', () => {
+  const source = readFileSync(new URL('../src/lib/partner-ads.ts', import.meta.url), 'utf8')
+  const start = source.indexOf('export async function fetchPartnerAdsFeed')
+  const fn = source.slice(start, source.indexOf('function requestFeed', start))
+  assert.equal(fn.includes('revalidate'), false)
+  assert.equal(fn.includes('arrayBuffer'), false)
+  assert.match(fn, /requestFeed\(/)
+})
+
 test('builds a product deeplink with uid from the approved template', () => {
   const url = buildPartnerAdsAffiliateUrl(
     'https://www.partner-ads.com/no/klikbanner.php?partnerid=57447&bannerid=78802&htmlurl=PRODUKTLINK',

@@ -1,4 +1,4 @@
-import { getAllPartnerDeals } from '../../../../src/lib/all-partner-deals'
+import { getPublishedCatalog } from '../../../../src/lib/published-catalog'
 import { ogContentType, ogSize, renderOgImage } from '../../../../src/lib/og-card'
 import { findPublishedDeal } from '../../../../src/lib/urls'
 
@@ -12,7 +12,7 @@ const money = new Intl.NumberFormat('nb-NO', { style: 'currency', currency: 'NOK
 export default async function DealOg({ params }: { params: Promise<{ merchant: string; product: string }> }) {
   const { merchant, product } = await params
   try {
-    const result = await getAllPartnerDeals()
+    const result = await getPublishedCatalog()
     const deal = findPublishedDeal(result.catalog, { merchant, product })
     if (deal) {
       return renderOgImage(deal.name.slice(0, 80), `${money.format(deal.currentPrice)} hos ${deal.merchant}`)

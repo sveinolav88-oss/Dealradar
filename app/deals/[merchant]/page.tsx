@@ -2,11 +2,10 @@ import Link from 'next/link';
 import { permanentRedirect } from 'next/navigation';
 import DealStyles from '../deal-styles';
 import { DealCard } from '../deal-card';
-import { getAllPartnerDeals } from '../../../src/lib/all-partner-deals';
+import { getPublishedCatalog } from '../../../src/lib/published-catalog';
 import { findPublishedDeal, merchantSlug, productPath } from '../../../src/lib/urls';
 
-export const dynamic = 'force-dynamic';
-export const maxDuration = 60;
+export const revalidate = 300;
 
 export default async function LegacyDealRedirect({
   params,
@@ -16,7 +15,7 @@ export default async function LegacyDealRedirect({
   searchParams: Promise<{ id?: string }>;
 }) {
   const [{ merchant }, { id }] = await Promise.all([params, searchParams]);
-  const result = await getAllPartnerDeals();
+  const result = await getPublishedCatalog();
   const deal = findPublishedDeal(result.catalog, { legacySlug: merchant, id, merchant });
   if (deal) permanentRedirect(productPath(deal));
 

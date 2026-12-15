@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import { OfferListing } from '../components/offer-listing'
-import { getAllPartnerDeals } from '../../src/lib/all-partner-deals'
+import { getPublishedCatalog } from '../../src/lib/published-catalog'
 
 export const metadata: Metadata = {
   title: 'Romjulssalg',
@@ -9,11 +9,10 @@ export const metadata: Metadata = {
   openGraph: { title: 'Romjulssalg', description: 'Tilbud i romjulen som passerer DealRadar Score.', url: '/romjulssalg', locale: 'nb_NO' },
 }
 
-export const dynamic = 'force-dynamic'
-export const maxDuration = 60
+export const revalidate = 300
 
 export default async function RomjulPage() {
-  const result = await getAllPartnerDeals()
+  const result = await getPublishedCatalog()
   return (
     <OfferListing
       eyebrow="SESONG"

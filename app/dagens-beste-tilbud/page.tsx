@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import { OfferListing } from '../components/offer-listing'
-import { getAllPartnerDeals } from '../../src/lib/all-partner-deals'
+import { getPublishedCatalog } from '../../src/lib/published-catalog'
 
 export const metadata: Metadata = {
   title: 'Dagens beste tilbud',
@@ -14,11 +14,10 @@ export const metadata: Metadata = {
   },
 }
 
-export const dynamic = 'force-dynamic'
-export const maxDuration = 60
+export const revalidate = 300
 
 export default async function BestTodayPage() {
-  const result = await getAllPartnerDeals()
+  const result = await getPublishedCatalog()
   const deals = result.catalog.slice(0, 10)
   return (
     <OfferListing

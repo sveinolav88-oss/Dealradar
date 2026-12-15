@@ -1,0 +1,119 @@
+import bundledSnapshot from '../../data/catalog-snapshot.json'
+import type { PartnerCatalog } from './all-partner-deals'
+import { databaseConfigured, getPool } from './db'
+
+export type CatalogDeal = Omit<PartnerCatalog['catalog'][number], 'history30' | 'history90'>
+
+export type PublishedCatalog = {
+  generatedAt: string
+  deals: CatalogDeal[]
+  catalog: CatalogDeal[]
+  publishableCount: number
+  successfulFeeds: PartnerCatalog['successfulFeeds']
+  errors: PartnerCatalog['errors']
+  partnerCount: number
+  priceHistory: PartnerCatalog['priceHistory']
+}
+
+const EMPTY_GENERATED_AT = '1970-01-01T00:00:00.000Z'
+const MEMORY_TTL_MS = 5 * 60 * 1000
+
+const EMPTY: PublishedCatalog = {
+  generatedAt: EMPTY_GENERATED_AT,
+  deals: [],
+  catalog: [],
+  publishableCount: 0,
+  successfulFeeds: [],
+  errors: [],
+  partnerCount: 0,
+  priceHistory: 'unavailable',
+}
+
+let memory: { expires: number; value: PublishedCatalog } | null = null
+
+export function clearPublishedCatalogCache() {
+  memory = null
+}
+
+export function toPublishedCatalog(
+  result: Pick<PartnerCatalog, 'deals' | 'catalog' | 'publishableCount' | 'successfulFeeds' | 'errors' | 'partnerCount' | 'priceHistory'>,
+  generatedAt = new Date().toISOString(),
+): PublishedCatalog {
+  return {
+    generatedAt,
+    deals: result.deals.map(slimDeal),
+    catalog: result.catalog.map(slimDeal),
+    publishableCount: result.publishableCount,
+    successfulFeeds: result.successfulFeeds,
+    errors: result.errors,
+    partnerCount: result.partnerCount,
+    priceHistory: result.priceHistory,
+  }
+}
+
+/** Prefer a newer stored snapshot, and never replace a full build snapshot with an empty one. */
+export function pickCatalog(bundled: PublishedCatalog, stored: PublishedCatalog | null): PublishedCatalog {
+  if (!stored || !Number.isFinite(Date.parse(stored.generatedAt))) return bundled
+  if (stored.publishableCount === 0 && bundled.publishableCount > 0) return bundled
+  const bundledAt = Date.parse(bundled.generatedAt)
+  if (!Number.isFinite(bundledAt) || Date.parse(stored.generatedAt) >= bundledAt) return stored
+  return bundled
+}
+
+export function catalogFromUnknown(value: unknown): PublishedCatalog {
+  if (!value || typeof value !== 'object') return EMPTY
+  const record = value as Partial<PublishedCatalog>
+  if (!Array.isArray(record.catalog) || !Array.isArray(record.deals)) return EMPTY
+  return {
+    generatedAt: typeof record.generatedAt === 'string' ? record.generatedAt : EMPTY.generatedAt,
+    deals: record.deals as PublishedCatalog['deals'],
+    catalog: record.catalog as PublishedCatalog['catalog'],
+    publishableCount: typeof record.publishableCount === 'number' ? record.publishableCount : record.catalog.length,
+    successfulFeeds: Array.isArray(record.successfulFeeds) ? record.successfulFeeds : [],
+    errors: Array.isArray(record.errors) ? record.errors : [],
+    partnerCount: typeof record.partnerCount === 'number' ? record.partnerCount : 0,
+    priceHistory: record.priceHistory === 'database' ? 'database' : 'unavailable',
+  }
+}
+
+/**
+ * Catalog for pages, the sitemap, and product routes.
+ * Feed downloads happen in the build refresh and the daily cron, not here.
+ */
+export async function getPublishedCatalog(): Promise<PublishedCatalog> {
+  const now = Date.now()
+  if (memory && memory.expires > now) return memory.value
+
+  const bundled = catalogFromUnknown(bundledSnapshot)
+  const stored = await readStoredSnapshot()
+  const value = pickCatalog(bundled, stored)
+  memory = { expires: now + MEMORY_TTL_MS, value }
+  return value
+}
+
+function slimDeal(deal: PartnerCatalog['catalog'][number]): CatalogDeal {
+  const copy = { ...deal }
+  delete copy.history30
+  delete copy.history90
+  return copy
+}
+
+function skipDatabase() {
+  return process.env.NEXT_PHASE === 'phase-production-build' || process.env.npm_lifecycle_event === 'build'
+}
+
+async function readStoredSnapshot(): Promise<PublishedCatalog | null> {
+  if (skipDatabase() || !databaseConfigured()) return null
+  const db = getPool()
+  if (!db) return null
+
+  try {
+    const result = await db.query<{ payload: unknown }>('select payload from catalog_snapshots where id = 1')
+    const row = result.rows[0]
+    if (!row) return null
+    return catalogFromUnknown(row.payload)
+  } catch (error) {
+    console.error('DealRadar catalog snapshot unavailable', error instanceof Error ? error.message : error)
+    return null
+  }
+}
