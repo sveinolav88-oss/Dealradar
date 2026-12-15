@@ -64,5 +64,27 @@
   .home-deals-head .primary-cta{margin-top:16px}
 }
 @media(max-width:700px){
-  .home-deals-head h2,.content-page h1,.status-card h1{font-size:32px}
+  .content-page h1,.status-card h1{font-size:32px}
+  .site-header.is-overlay{height:58px}
+  .site-header.is-overlay .brand{font-size:20px}
+  .site-header.is-overlay .site-links{top:58px}
+  .hero.hero-compact{padding:62px 20px 4px}
+  .hero-compact .eyebrow{margin-bottom:8px;padding:4px 10px;font-size:10px}
+  .hero-compact h1{font-size:32px;letter-spacing:-1.5px;line-height:1}
+  .hero-compact .hero-long{display:none}
+  .hero-compact .hero-short{display:block;font-size:14px;line-height:1.35;margin:8px 0 12px}
+  .hero-compact .hero-actions{flex-direction:row;align-items:center;gap:14px}
+  .hero-compact .primary-cta{padding:10px 14px}
+  .hero-compact .cta-note{display:none}
+  .home-deals{padding:12px 16px 48px}
+  .home-deals-head{margin-bottom:10px}
+  .home-deals-head .section-kicker{display:none}
+  .home-deals-head h2{font-size:22px;margin:0 0 4px}
+  .home-deals-head p{font-size:14px;line-height:1.35}
+  .home-deals-all{display:none}
+  .home-deals .deal-art{height:132px}
+  .home-deals .deal-body{padding:12px 14px 8px}
+  .home-deals .deal-body h3{min-height:0;margin:6px 0 8px;font-size:15px}
+  .home-deals .deal-card-actions{padding:0 14px 12px}
 }
+.hero-short{display:none}
