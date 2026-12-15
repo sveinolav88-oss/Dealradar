@@ -1,3 +1,4 @@
+import { normalizeCatalogCategory } from './categories'
 import { FeedProduct } from './feed-adapter'
 
 type XmlNode = Record<string, string>
@@ -118,7 +119,12 @@ function productFromNode(node: XmlNode, merchant: string): FeedProduct | null {
     brand: first(node, ['brand', 'brandname', 'merke']) || null,
     name,
     merchant,
-    category: topLevelCategory(categoryPath),
+    category: normalizeCatalogCategory({
+      name,
+      brand: first(node, ['brand', 'brandname', 'merke']) || null,
+      merchant,
+      category: categoryPath,
+    }),
     currentPrice,
     referencePrice: referencePrice != null && referencePrice > 0 ? referencePrice : null,
     imageUrl: imageUrl || undefined,

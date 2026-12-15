@@ -12,6 +12,7 @@ export type DealCardDeal = {
   currentPrice: number;
   referencePrice?: number | null;
   score: { score: number; label: string; reasons: string[] };
+  variantCount?: number;
 };
 
 export function DealCard({ deal }: { deal: DealCardDeal }) {
@@ -20,13 +21,13 @@ export function DealCard({ deal }: { deal: DealCardDeal }) {
     : 0;
   return (
     <Link className="deal-card" href={productPath(deal)}>
-      <div className="deal-art" style={deal.imageUrl ? { backgroundImage: `url(${deal.imageUrl})`, backgroundSize: 'cover', backgroundPosition: 'center' } : undefined}><span>{deal.category}</span><b>◉</b></div>
+      <div className={deal.imageUrl ? 'deal-art has-image' : 'deal-art'} style={deal.imageUrl ? { backgroundImage: `url(${deal.imageUrl})` } : undefined}><span>{deal.category}</span>{deal.imageUrl ? null : <b>◉</b>}</div>
       <div className="deal-body">
         <div className="deal-meta"><span>{deal.merchant}</span><strong>{deal.score.score}/100</strong></div>
         <h3>{deal.name}</h3>
         <div className="deal-price"><b>{money.format(deal.currentPrice)}</b>{deal.referencePrice ? <del>{money.format(deal.referencePrice)}</del> : null}{discount > 0 ? <mark>−{discount}%</mark> : null}</div>
         <div className="deal-reasons">{deal.score.reasons.slice(0, 2).map((reason) => <span key={reason}>✓ {reason}</span>)}</div>
-        <div className="deal-footer"><span>{deal.score.label}</span><span>Se deal →</span></div>
+        <div className="deal-footer"><span>{deal.variantCount && deal.variantCount > 1 ? 'flere størrelser' : deal.score.label}</span><span>Se deal →</span></div>
       </div>
     </Link>
   );

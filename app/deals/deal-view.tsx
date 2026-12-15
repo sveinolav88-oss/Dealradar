@@ -58,8 +58,8 @@ export function DealView({ deal, related }: { deal: DealViewDeal; related: DealV
       <Link href="/deals" className="back-link">← Alle deals</Link>
     </header>
     <div className="detail-wrap">
-      <div className="detail-art" style={deal.imageUrl ? { backgroundImage: `url(${deal.imageUrl})`, backgroundSize: 'contain', backgroundPosition: 'center', backgroundRepeat: 'no-repeat' } : undefined}>
-        <span>{deal.category}</span><b>◉</b>
+      <div className={deal.imageUrl ? 'detail-art has-image' : 'detail-art'} style={deal.imageUrl ? { backgroundImage: `url(${deal.imageUrl})` } : undefined}>
+        <span>{deal.category}</span>{deal.imageUrl ? null : <b>◉</b>}
       </div>
       <article className="detail-content">
         <div className="live-detail-badges"><span className="live-badge">LIVE DEAL</span><span className="merchant-badge">{deal.merchant}</span></div>

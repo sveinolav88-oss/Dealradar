@@ -12,7 +12,7 @@ export const maxDuration = 60;
 export async function generateMetadata({ params }: { params: Promise<{ merchant: string; product: string }> }): Promise<Metadata> {
   const { merchant, product } = await params;
   const result = await getAllPartnerDeals();
-  const deal = findPublishedDeal(result.deals, { merchant, product });
+  const deal = findPublishedDeal(result.catalog, { merchant, product });
   if (!deal) return { title: 'Deal ikke funnet | DealRadar' };
 
   const discount = deal.referencePrice && deal.referencePrice > deal.currentPrice
@@ -41,12 +41,12 @@ export async function generateMetadata({ params }: { params: Promise<{ merchant:
 export default async function ProductPage({ params }: { params: Promise<{ merchant: string; product: string }> }) {
   const { merchant, product } = await params;
   const result = await getAllPartnerDeals();
-  const deal = findPublishedDeal(result.deals, { merchant, product });
+  const deal = findPublishedDeal(result.catalog, { merchant, product });
   if (!deal) notFound();
 
   const canonical = productPath(deal);
   if (canonical !== `/deals/${merchant}/${product}`) permanentRedirect(canonical);
 
-  const related = result.deals.filter((item) => item.id !== deal.id && item.category === deal.category).slice(0, 3);
+  const related = result.catalog.filter((item) => item.id !== deal.id && item.category === deal.category).slice(0, 3);
   return <DealView deal={deal} related={related} />;
 }

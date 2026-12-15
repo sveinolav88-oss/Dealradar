@@ -8,7 +8,7 @@
 
 Nine Partner-ads programs are configured in `src/lib/partners/registry.ts`. Feeds use Danish/Norwegian tags (`<produkt>`, `<produktnavn>`, `<produktid>`) and are decoded as the encoding declared in the XML, usually ISO-8859-1. A response that is an error page, including ByMoller's `Fejl: Feedid findes ikke.`, is a failed feed even though it contains `<`.
 
-`/deals` shows the strongest publishable offers (at most 100). Product URLs are `/deals/{merchant}/{name}--{id}`. Older `/deals/{slug}?id=` links redirect there. `/kategorier` lists the categories those deals fall into.
+`/deals` shows up to 100 deduped deals. Size and color variants of the same product are one card. The default order still follows Deal Score, but one shop cannot fill the whole page: after two cards in a row from the same merchant, the next card is the best remaining deal from another shop, and no merchant contributes more than 30 of the 100. Categories are a fixed list. A feed category that is really the product name is ignored and the product is classified from its name, brand and shop. Product URLs are `/deals/{merchant}/{name}--{id}`. Older `/deals/{slug}?id=` links redirect there. `/kategorier` lists the categories those deals fall into.
 
 Without price history, Deal Score can just clear the publish line of 65 when the shop's own before-price is about 33% above the current price. A before-price more than 8× the current price is ignored, so a broken feed price cannot publish a deal by itself. When `DATABASE_URL` is set, `/deals` and product pages recompute the score from stored observations and fall back to the before-price if the database is down. The cron at 03:00 UTC (`/api/cron/ingest-prices`) stores up to 400 in-stock offers per run, refreshing tracked products first.
 

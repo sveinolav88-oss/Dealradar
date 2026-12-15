@@ -1,0 +1,106 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { categoryIsProductName, normalizeCatalogCategory } from '../src/lib/categories'
+import { MERCHANT_LISTING_CAP, selectDiverseDeals } from '../src/lib/ranking'
+import { baseProductName, groupVariants } from '../src/lib/variants'
+
+test('feed categories that are really product names are remapped', () => {
+  assert.equal(categoryIsProductName(
+    'Didriksons Arthur, Fiberdunjakke, Herre, DARK NIGHT BLUE',
+    'Didriksons Arthur, Fiberdunjakke, Herre, DARK NIGHT BLUE',
+  ), true)
+
+  assert.equal(normalizeCatalogCategory({
+    name: 'Didriksons Arthur, Fiberdunjakke, Herre, DARK NIGHT BLUE',
+    brand: 'Didriksons',
+    merchant: 'AktivVinter.no',
+    category: 'Didriksons Arthur, Fiberdunjakke, Herre, DARK NIGHT BLUE',
+  }), 'Vintersport')
+
+  assert.equal(normalizeCatalogCategory({
+    name: 'Helly Hansen Loke, Regnjakke, Herre, Washed Navy',
+    brand: 'Helly Hansen',
+    merchant: 'AktivVinter.no',
+    category: 'Helly Hansen Loke, Regnjakke, Herre, Washed Navy',
+  }), 'Friluft og tur')
+
+  assert.equal(normalizeCatalogCategory({
+    name: 'Drops Andes Garn Mix 0619 Beige',
+    brand: 'Drops - Garnstudio',
+    merchant: 'Ritohobby.no',
+    category: 'Garn > Garnprodusenter > Drops - Garnstudio > DROPS Andes',
+  }), 'Hobby og leker')
+
+  assert.equal(normalizeCatalogCategory({
+    name: 'Gavekort Dogsome',
+    merchant: 'Dogsome.no',
+    category: 'DYREEIER',
+  }), 'Dyr')
+
+  assert.equal(normalizeCatalogCategory({
+    name: 'Aurora PRO solcelle lyslenke',
+    brand: 'SolarCamp',
+    merchant: 'SolarCamp.no',
+    category: 'Solcellelamper > Solcellebelysning for vinterbruk',
+  }), 'Hjem og hage')
+
+  assert.equal(normalizeCatalogCategory({
+    name: 'Bambam, Barnets Første Hånd Og Fot Avtrykk',
+    merchant: 'Byhappyme.com',
+    category: 'Leker og spill',
+  }), 'Hobby og leker')
+
+  assert.equal(normalizeCatalogCategory({
+    name: 'Athletic unisex høy ankelsokk',
+    merchant: 'Kule Sokker',
+    category: 'Ukategorisert',
+  }), 'Klær og sko')
+})
+
+test('size and color variants collapse to one deal', () => {
+  const jackets = ['S', 'M', 'L'].map((size, index) => ({
+    id: `jacket-${size}`,
+    merchant: 'AktivVinter.no',
+    name: `Didriksons Arvid, Fiberdunjakke, Herre, Black - ${size}`,
+    currentPrice: 507,
+    referencePrice: 900,
+    imageUrl: 'https://cdn.example/arvid.jpg',
+    score: { score: 65 - index },
+  }))
+  const shirt = {
+    id: 'shirt',
+    merchant: 'Satana.no',
+    name: 'Aeonian LYNGEN T-shirt - Sort - M',
+    currentPrice: 199,
+    referencePrice: 399,
+    imageUrl: 'https://cdn.example/lyngen.jpg',
+    score: { score: 70 },
+  }
+  const grouped = groupVariants([...jackets, shirt])
+  assert.equal(grouped.length, 2)
+  const jacket = grouped.find((deal) => deal.merchant === 'AktivVinter.no')
+  assert.equal(jacket?.variantCount, 3)
+  assert.equal(jacket?.id, 'jacket-S')
+  assert.equal(baseProductName('Aeonian LYNGEN T-shirt - Sort - M'), 'aeonian lyngen t shirt')
+})
+
+test('the default list does not let one merchant take every slot', () => {
+  const deals = [
+    ...Array.from({ length: 80 }, (_, index) => ({ id: `a${index}`, merchant: 'AktivVinter.no', score: 65 })),
+    ...Array.from({ length: 20 }, (_, index) => ({ id: `s${index}`, merchant: 'Satana.no', score: 65 })),
+  ]
+  const selected = selectDiverseDeals(deals, 40, MERCHANT_LISTING_CAP, 2)
+  const aktiv = selected.filter((deal) => deal.merchant === 'AktivVinter.no').length
+  const satana = selected.filter((deal) => deal.merchant === 'Satana.no').length
+  assert.equal(selected.length, 40)
+  assert.ok(satana >= 10)
+  assert.ok(aktiv < 40)
+  assert.equal(selected[0].merchant, 'AktivVinter.no')
+  const streak = selected.some((deal, index) => (
+    index >= 2
+    && deal.merchant === selected[index - 1].merchant
+    && deal.merchant === selected[index - 2].merchant
+    && selected.slice(index).some((later) => later.merchant !== deal.merchant)
+  ))
+  assert.equal(streak, false)
+})

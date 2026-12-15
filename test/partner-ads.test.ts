@@ -52,7 +52,7 @@ test('drops PIM test products from the Kule Sokker fixture', () => {
 
 test('reads category paths and backorder stock from the Ritohobby fixture', () => {
   const [product] = parsePartnerAdsXml(ritohobby, 'Ritohobby.no')
-  assert.equal(product.category, 'Garn')
+  assert.equal(product.category, 'Hobby og leker')
   assert.equal(product.inStock, false)
   assert.equal(product.currentPrice, 55.95)
   assert.equal(product.productUrl, 'https://ritohobby.no/156-drops-andes?variant=197')
@@ -77,7 +77,7 @@ test('still parses English product tags without swallowing the wrapper', () => {
   assert.equal(product.name, 'English Widget')
   assert.equal(product.currentPrice, 199.5)
   assert.equal(product.referencePrice, 1234.5)
-  assert.equal(product.category, 'Home')
+  assert.equal(product.category, 'Hjem og hage')
   assert.equal(product.inStock, true)
   assert.equal(product.productUrl, 'https://shop.example/widget')
   assert.equal(product.ean, '12345670')

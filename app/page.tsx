@@ -1,5 +1,6 @@
 import Link from 'next/link';
-const categories = ['Elektronikk', 'Gaming', 'Hjem', 'Camping', 'Sport', 'Friluft'];
+import { CATALOG_CATEGORIES } from '../src/lib/categories';
+import { categoryPath } from '../src/lib/urls';
 
 const featureIcons = [
   { icon: '↗', title: 'Prishistorikk', text: 'Vi ser på utviklingen – ikke bare førprisen.' },
@@ -60,7 +61,7 @@ export default function Home() {
 
         <section className="score-section" id="score"><div className="score-card"><div className="score-copy"><span className="section-kicker">DEALRADAR SCORE</span><h2>Ett tall. Flere datapunkter.</h2><p>Deal Score skal gjøre det lett å skille et reelt prisfall fra et tilbud som bare ser bra ut i reklamen.</p><div className="score-points"><div><b>Pris</b><span>Hvordan dagens pris står mot historikken.</span></div><div><b>Historikk</b><span>Hvor lavt produktet faktisk har vært.</span></div><div><b>Konkurrenter</b><span>Hvordan prisen står mot andre butikker.</span></div></div></div><div className="score-orb"><span>EKSEMPEL</span><strong>94</strong><small>/100</small><em>STERK DEAL</em></div></div></section>
 
-        <section className="categories" id="categories"><div className="section-title left"><span>FINN DIN NESTE DEAL</span><h2>Kategorier</h2><p>Utvalget styres av partnerfeedene. Åpne kategorisiden for å se hva som faktisk er inne akkurat nå.</p></div><div className="category-grid">{categories.map((c, i) => <Link href="/kategorier" className="category-card" key={c}><span>{['✦','⌁','⌂','♧','◒','△'][i]}</span><strong>{c}</strong><small>Se live kategorier →</small></Link>)}</div></section>
+        <section className="categories" id="categories"><div className="section-title left"><span>FINN DIN NESTE DEAL</span><h2>Kategorier</h2><p>Utvalget styres av partnerfeedene. Åpne kategorisiden for å se hva som faktisk er inne akkurat nå.</p></div><div className="category-grid">{CATALOG_CATEGORIES.map((c, i) => <Link href={categoryPath(c)} className="category-card" key={c}><span>{['❄','👕','⛰','🏃','👶','🏡','✂','🐾','✦','·'][i]}</span><strong>{c}</strong><small>Se deals →</small></Link>)}</div></section>
 
         <section className="principles"><div className="principle-main"><span className="section-kicker">VÅRT LØFTE</span><h2>Vi skal ikke finne flest deals.<br /><span>Vi skal finne de beste.</span></h2><p>Et tilbud er ikke automatisk bra fordi det står «−40 %». DealRadar skal belønne dokumenterte prisfall og være åpen om hva vi vet – og hva vi ikke vet.</p></div><div className="principle-list"><div><span>01</span><b>Data fremfor hype</b><small>Pris og historikk skal veie tyngre enn store prosenttall.</small></div><div><span>02</span><b>Tydelig provisjon</b><small>Affiliate-lenker merkes slik at du vet hvordan vi tjener penger.</small></div><div><span>03</span><b>Færre, bedre deals</b><small>Vi vil heller vise 20 gode enn 200 middelmådige.</small></div></div></section>
 

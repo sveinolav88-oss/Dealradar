@@ -17,10 +17,10 @@ export default async function LegacyDealRedirect({
 }) {
   const [{ merchant }, { id }] = await Promise.all([params, searchParams]);
   const result = await getAllPartnerDeals();
-  const deal = findPublishedDeal(result.deals, { legacySlug: merchant, id, merchant });
+  const deal = findPublishedDeal(result.catalog, { legacySlug: merchant, id, merchant });
   if (deal) permanentRedirect(productPath(deal));
 
-  const storeDeals = result.deals.filter((item) => merchantSlug(item.merchant) === merchant);
+  const storeDeals = result.catalog.filter((item) => merchantSlug(item.merchant) === merchant).slice(0, 48);
   if (storeDeals.length === 0) permanentRedirect('/deals');
 
   return <><DealStyles /><main className="deals-page">

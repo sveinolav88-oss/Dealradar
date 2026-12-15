@@ -1,7 +1,9 @@
 import { externalProductId, referenceDiscount, selectIngestionCandidates } from './ingestion'
 import { loadPriceHistory, loadTrackedExternalIds } from './price-history'
 import { loadPartnerFeed, partnerPrograms } from './partners/registry'
+import { selectDiverseDeals } from './ranking'
 import { scorePartnerProduct } from './score-product'
+import { groupVariants } from './variants'
 
 const CACHE_TTL_MS = 15 * 60 * 1000
 
@@ -9,7 +11,8 @@ type LoadedProduct = Awaited<ReturnType<typeof loadPartnerFeed>>[number]
 type ScoredProduct = ReturnType<typeof scorePartnerProduct<LoadedProduct>>
 
 export type PartnerCatalog = {
-  deals: ScoredProduct[]
+  deals: Array<ScoredProduct & { variantCount: number }>
+  catalog: Array<ScoredProduct & { variantCount: number }>
   publishableCount: number
   successfulFeeds: { merchant: string; products: number; publishable: number }[]
   errors: { merchant: string; error: string }[]
@@ -64,15 +67,16 @@ async function loadAll(options?: { fresh?: boolean }): Promise<PartnerCatalog> {
     products: feed.products.map((product) => scorePartnerProduct(product, history?.get(externalProductId(product.merchant, product.id)), databaseChecked)),
   }))
   const scored = scoredFeeds.flatMap((feed) => feed.products)
-  const publishable = scored.filter((product) => product.publishable).sort(compareDeals)
+  const catalog = groupVariants(scored.filter((product) => product.publishable)).sort(compareDeals)
 
   return {
-    deals: publishable.slice(0, 100),
-    publishableCount: publishable.length,
+    deals: selectDiverseDeals(catalog),
+    catalog,
+    publishableCount: catalog.length,
     successfulFeeds: scoredFeeds.map((feed) => ({
       merchant: feed.merchant,
       products: feed.products.length,
-      publishable: feed.products.filter((product) => product.publishable).length,
+      publishable: catalog.filter((product) => product.merchant === feed.merchant).length,
     })),
     errors,
     partnerCount: partnerPrograms.length,
