@@ -25,6 +25,13 @@ const MERCHANT_DEFAULTS: Record<string, CatalogCategory> = {
   'utefugl.no': 'Dyr',
 }
 
+/**
+ * Partner-ads stamps audience labels such as DYREEIER on every row of a feed.
+ * They are not product categories. `dyre` would otherwise prefix-match them
+ * and send socks to Dyr.
+ */
+const GENERIC_FEED_LABELS = new Set(['dyreeier', 'dyreeiere'])
+
 const RULES: { category: CatalogCategory; terms: string[] }[] = [
   { category: 'Vintersport', terms: ['ski', 'snowboard', 'skoyte', 'langrenn', 'alpint', 'slalom', 'snow', 'skistav', 'pulk'] },
   { category: 'Friluft og tur', terms: ['friluft', 'telt', 'sovepose', 'ryggsekk', 'regnjakke', 'regnbukse', 'regntoy', 'regnsett', 'vandring', 'turutstyr', 'primus', 'stormkjokken', 'handkle', 'towel'] },
@@ -43,20 +50,40 @@ export function normalizeCatalogCategory(input: {
   merchant: string
   category?: string | null
 }): CatalogCategory {
+  const fallback = merchantDefault(input.merchant)
+  // Dogsome's category field is a tag cloud (Friluftsliv, DYREEIER, tur).
+  // Those tags classify dog gear as Friluft og tur before the shop default.
+  if (fold(input.merchant).includes('dogsome')) return fallback ?? 'Dyr'
+
   const rawCategory = (input.category ?? '').trim()
   const usefulCategory = categoryIsProductName(rawCategory, input.name) ? '' : rawCategory
+  const productText = `${input.brand ?? ''} ${input.name}`
+
+  // Pet-themed socks are still socks. Hund/Katt/Fugl tags on this feed are prints.
+  if (fold(input.merchant).includes('kule sokker') && (textHasCategory(productText, 'Klær og sko') || textHasCategory(usefulCategory, 'Klær og sko'))) {
+    return 'Klær og sko'
+  }
+
   const fromCategory = classifyText(usefulCategory)
   if (fromCategory) return fromCategory
 
-  const fromProduct = classifyText(`${input.brand ?? ''} ${input.name}`)
-  if (fromProduct === 'Klær og sko' && isAktivVinter(input.merchant) && isWinterGarment(`${input.brand ?? ''} ${input.name}`)) {
+  const fromProduct = classifyText(productText)
+  if (fromProduct === 'Klær og sko' && isAktivVinter(input.merchant) && isWinterGarment(productText)) {
     return 'Vintersport'
   }
   if (fromProduct) return fromProduct
 
-  const merchantKey = fold(input.merchant)
-  const fallback = Object.entries(MERCHANT_DEFAULTS).find(([key]) => merchantKey.includes(fold(key)))
-  return fallback?.[1] ?? 'Annet'
+  return fallback ?? 'Annet'
+}
+
+function merchantDefault(merchant: string): CatalogCategory | null {
+  const merchantKey = fold(merchant)
+  const match = Object.entries(MERCHANT_DEFAULTS).find(([key]) => merchantKey.includes(fold(key)))
+  return match?.[1] ?? null
+}
+
+function textHasCategory(text: string, category: CatalogCategory) {
+  return RULES.find((rule) => rule.category === category)?.terms.some((term) => hasTerm(text, term)) ?? false
 }
 
 export function categoryFromSlug(slug: string): CatalogCategory | null {
@@ -96,11 +123,26 @@ function isWinterGarment(text: string) {
 function hasTerm(text: string, term: string) {
   const needle = fold(term)
   if (!needle) return false
-  return fold(text).split(' ').some((word) => (
+  return classificationWords(text).some((word) => (
     word === needle
     || (needle.length >= 3 && word.startsWith(needle))
     || (needle.length >= 4 && word.endsWith(needle))
   ))
+}
+
+function classificationWords(text: string) {
+  const words = fold(text).split(' ').filter(Boolean)
+  const kept: string[] = []
+  for (let index = 0; index < words.length; index += 1) {
+    const word = words[index]
+    if (GENERIC_FEED_LABELS.has(word)) continue
+    if (word === 'dyre' && words[index + 1] === 'eier') {
+      index += 1
+      continue
+    }
+    kept.push(word)
+  }
+  return kept
 }
 
 function fold(value: string) {

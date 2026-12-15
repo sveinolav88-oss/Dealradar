@@ -25,6 +25,10 @@ test('sitemap includes home, lists, indexable landings and each deal', () => {
   assert.ok(urls.includes('https://www.dealradar.no/deals'))
   assert.ok(urls.includes('https://www.dealradar.no/kategorier'))
   assert.ok(urls.includes('https://www.dealradar.no/kategorier/vintersport'))
+  assert.ok(urls.includes('https://www.dealradar.no/kategorier/klaer-og-sko'))
+  assert.ok(urls.includes('https://www.dealradar.no/kategorier/skjonnhet-og-personlig-pleie'))
+  assert.equal(urls.some((url) => url.includes('/kategorier/kl-r-og-sko')), false)
+  assert.equal(urls.some((url) => url.includes('/kategorier/skj-nnhet')), false)
   assert.ok(urls.includes('https://www.dealradar.no/dagens-beste-tilbud'))
   assert.ok(urls.includes('https://www.dealradar.no/romjulssalg'))
   assert.ok(urls.includes('https://www.dealradar.no/januarsalg'))
@@ -38,6 +42,25 @@ test('topic pages need at least three matching deals before they are indexed', (
   assert.equal(dealsForTopic(sampleDeals, topicLandings[0]).length, 3)
   assert.equal(indexableTopics(sampleDeals).some((landing) => landing.slug === 'vinterjakker'), true)
   assert.equal(indexableTopics(sampleDeals).some((landing) => landing.slug === 'sokker'), false)
+})
+
+test('hundeutstyr includes Dogsome and dog gear in Dyr, then becomes indexable', () => {
+  const landing = topicLandings.find((item) => item.slug === 'hundeutstyr')
+  assert.ok(landing)
+  const deals = [
+    { id: 'd1', name: 'Eira Refleks Jakke', brand: 'Dogsome', category: 'Dyr', merchant: 'Dogsome.no', score: { score: 70 } },
+    { id: 'd2', name: 'Non-Stop Belt Bag', brand: null, category: 'Dyr', merchant: 'Dogsome.no', score: { score: 66 } },
+    { id: 'd3', name: 'Julius K9 Kobbel', brand: 'Julius K9', category: 'Dyr', merchant: 'Dogsome.no', score: { score: 68 } },
+    { id: 'd4', name: 'Hurtta halsbånd', brand: 'Hurtta', category: 'Dyr', merchant: 'Utefugl.no', score: { score: 65 } },
+    { id: 'd5', name: 'Dueblanding Champion', brand: null, category: 'Dyr', merchant: 'Utefugl.no', score: { score: 65 } },
+    { id: 'd6', name: 'Stripet sokk med søt hund', brand: null, category: 'Klær og sko', merchant: 'Kule Sokker', score: { score: 70 } },
+  ]
+  const matched = dealsForTopic(deals, landing)
+  assert.deepEqual(matched.map((deal) => deal.id), ['d1', 'd2', 'd3', 'd4'])
+  assert.equal(indexableTopics(deals).some((item) => item.slug === 'hundeutstyr'), true)
+  assert.equal(indexableTopics(deals.slice(0, 2)).some((item) => item.slug === 'hundeutstyr'), false)
+  const urls = buildSitemap(new Date('2026-12-15T00:00:00Z'), deals).map((entry) => entry.url)
+  assert.ok(urls.includes('https://www.dealradar.no/tilbud/hundeutstyr'))
 })
 
 test('IndexNow payload uses the public key file', () => {
