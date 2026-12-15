@@ -199,6 +199,102 @@ test('feed categories that are really product names are remapped', () => {
     merchant: 'Proshop.no',
     category: '',
   }), 'Elektronikk')
+
+  assert.equal(normalizeCatalogCategory({
+    name: 'Produkt',
+    merchant: 'Akvaristikk.no',
+    category: 'Ukategorisert',
+  }), 'Dyr')
+
+  assert.equal(normalizeCatalogCategory({
+    name: 'Sirkulasjonspumpe',
+    merchant: 'Annen butikk',
+    category: 'Akvariepumper',
+  }), 'Dyr')
+
+  assert.equal(normalizeCatalogCategory({
+    name: 'Vindjakke',
+    merchant: 'Army Star NO',
+    category: 'Overdeler',
+  }), 'Klær og sko')
+
+  assert.equal(normalizeCatalogCategory({
+    name: 'Halskjede',
+    merchant: 'byRavn.no',
+    category: 'Halskjeder',
+  }), 'Klær og sko')
+
+  assert.equal(normalizeCatalogCategory({
+    name: 'Mirka Slipeark 125',
+    merchant: 'Carls.nu NO',
+    category: 'Slipeark',
+  }), 'Verktøy')
+
+  assert.equal(normalizeCatalogCategory({
+    name: 'M4 bolt',
+    merchant: 'Beslagsmanden.no',
+    category: 'Montering > Bolter',
+  }), 'Verktøy')
+
+  assert.equal(normalizeCatalogCategory({
+    name: 'Home borrmaskin',
+    merchant: 'Carls.nu NO',
+    category: 'Home > Borrmaskiner',
+  }), 'Verktøy')
+
+  assert.equal(normalizeCatalogCategory({
+    name: 'Dykkercomputer',
+    merchant: 'Diving 2000 NO',
+    category: 'Dykkerutstyr',
+  }), 'Sport og trening')
+
+  assert.equal(normalizeCatalogCategory({
+    name: 'Liverpool Home Shirt',
+    merchant: 'RetroFootballStore.no',
+    category: 'Home',
+  }), 'Sport og trening')
+
+  assert.equal(normalizeCatalogCategory({
+    name: 'Sovemaske',
+    merchant: 'Nattelyst.no',
+    category: 'Sovemasker, Soverommet',
+  }), 'Hjem og hage')
+
+  assert.equal(normalizeCatalogCategory({
+    name: 'Ansiktsolje',
+    merchant: 'Marina Miracle',
+    category: '',
+  }), 'Skjønnhet og personlig pleie')
+
+  assert.equal(normalizeCatalogCategory({
+    name: 'Overvåkningskamera',
+    merchant: 'Vstarcam Skandinavia',
+    category: 'Ukategorisert',
+  }), 'Elektronikk')
+
+  assert.equal(normalizeCatalogCategory({
+    name: 'Magnetkrok',
+    merchant: 'ByMagnet.com NO',
+    category: 'Magnet accessories',
+  }), 'Hjem og hage')
+
+  assert.equal(normalizeCatalogCategory({
+    name: 'Beredskapspose',
+    merchant: 'Krisesikker.no',
+    category: 'Oppvarming',
+  }), 'Hjem og hage')
+
+  assert.equal(normalizeCatalogCategory({
+    name: 'Hundemat',
+    merchant: 'Gamedog Hundefor',
+    category: 'HUND SOM HOBBY > Hundemat',
+  }), 'Dyr')
+
+  assert.equal(normalizeCatalogCategory({
+    name: 'Gnagerbur',
+    merchant: 'Gnagerbutikken',
+    category: 'Bur',
+  }), 'Dyr')
 })
 
 test('size and color variants collapse to one deal', () => {

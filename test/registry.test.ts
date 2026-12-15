@@ -31,9 +31,34 @@ test('approved programs use the feed banner on the tracking link', () => {
     ['bobohome', ['11432', '111029', '216']],
     ['dibea', ['12024', '114323', '229']],
     ['proshop', ['7083', '68769', '40']],
+    ['akvaristikk', ['8276', '80234', '63']],
+    ['armystar', ['10942', '109204', '208', '7']],
+    ['barlife', ['6236', '58797', '21']],
+    ['beslagsmanden', ['11993', '113412', '225']],
+    ['bymagnet', ['6429', '116132', '242']],
+    ['byravn', ['6313', '58704', '20']],
+    ['carls', ['10826', '106047', '179']],
+    ['diving2000', ['11498', '111226', '219']],
+    ['fuglebutikken', ['8220', '79543', '57']],
+    ['gamedog', ['8224', '79759', '61']],
+    ['gnagerbutikken', ['8262', '80057', '62']],
+    ['idmerke', ['10229', '100590', '160']],
+    ['kattinorge', ['8222', '79542', '56']],
+    ['krisesikker', ['12815', '119703', '255']],
+    ['kronch', ['9244', '91344', '121']],
+    ['marinamiracle', ['10915', '106987', '183']],
+    ['nattelyst', ['12414', '115881', '241']],
+    ['nordiskpuls', ['12314', '115316', '235']],
+    ['reptil', ['8218', '79405', '55']],
+    ['retrofootball', ['12969', '119278', '252']],
+    ['sportshund', ['8225', '79682', '59']],
+    ['tropehagenlade', ['10008', '98542', '151']],
+    ['tropehagen', ['8735', '85292', '86']],
+    ['vstarcam', ['8223', '79544', '58']],
+    ['watertrade', ['9841', '96980', '140']],
   ])
 
-  for (const [key, [programId, bannerId, feedId]] of expected) {
+  for (const [key, [programId, bannerId, feedId, cookieDays = '40']] of expected) {
     const program = partnerPrograms.find((item) => item.key === key)
     assert.ok(program, key)
     assert.equal(isProgramEnabled(program), true)
@@ -41,7 +66,8 @@ test('approved programs use the feed banner on the tracking link', () => {
     assert.equal(program.programId, programId)
     assert.equal(program.bannerId, bannerId)
     assert.equal(program.feedId, feedId)
-    assert.equal(program.cookieDays, 40)
+    assert.equal(program.cookieDays, Number(cookieDays))
+    assert.equal(program.commissionPercent, undefined)
     const feed = new URL(program.feedUrl)
     const link = new URL(program.affiliateTemplate)
     assert.equal(feed.searchParams.get('partnerid'), '57447')

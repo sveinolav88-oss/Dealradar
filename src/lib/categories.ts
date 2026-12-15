@@ -5,6 +5,7 @@ export const CATALOG_CATEGORIES = [
   'Sport og trening',
   'Baby og barn',
   'Hjem og hage',
+  'Verktøy',
   'Hobby og leker',
   'Dyr',
   'Skjønnhet og personlig pleie',
@@ -34,6 +35,30 @@ const MERCHANT_DEFAULTS: Record<string, CatalogCategory> = {
   'bobohome.no': 'Hjem og hage',
   'dibea': 'Hjem og hage',
   'proshop.no': 'Elektronikk',
+  'akvaristikk': 'Dyr',
+  'army star': 'Klær og sko',
+  'barlife': 'Hjem og hage',
+  'beslagsmanden': 'Verktøy',
+  'bymagnet': 'Hjem og hage',
+  'byravn': 'Klær og sko',
+  'carls nu': 'Verktøy',
+  'diving 2000': 'Sport og trening',
+  'fuglebutikken': 'Dyr',
+  'gamedog': 'Dyr',
+  'gnagerbutikken': 'Dyr',
+  'idmerke': 'Dyr',
+  'katt i norge': 'Dyr',
+  'krisesikker': 'Hjem og hage',
+  'kronch': 'Dyr',
+  'marina miracle': 'Skjønnhet og personlig pleie',
+  'nattelyst': 'Hjem og hage',
+  'nordiskpuls': 'Hjem og hage',
+  'reptil': 'Dyr',
+  'retrofootball': 'Sport og trening',
+  'sportshund': 'Dyr',
+  'tropehagen': 'Dyr',
+  'vstarcam': 'Elektronikk',
+  'watertrade': 'Hjem og hage',
 }
 
 /**
@@ -49,11 +74,13 @@ const RULES: { category: CatalogCategory; terms: string[] }[] = [
   { category: 'Vintersport', terms: ['ski', 'snowboard', 'skoyte', 'langrenn', 'alpint', 'slalom', 'snow', 'skistav', 'pulk'] },
   { category: 'Friluft og tur', terms: ['friluft', 'telt', 'sovepose', 'ryggsekk', 'regnjakke', 'regnbukse', 'regntoy', 'regnsett', 'vandring', 'turutstyr', 'primus', 'stormkjokken', 'handkle', 'towel'] },
   { category: 'Baby og barn', terms: ['baby', 'smokk', 'bleie', 'spedbarn', 'barnevogn', 'nyfodt', 'smokkekjede'] },
-  { category: 'Dyr', terms: ['hund', 'katt', 'fugl', 'due', 'dyre', 'halsband', 'fuglemater', 'valp', 'kennel', 'dyrefor'] },
+  { category: 'Dyr', terms: ['hund', 'katt', 'fugl', 'due', 'dyre', 'halsband', 'fuglemater', 'valp', 'kennel', 'dyrefor', 'akvari', 'reptil', 'gnager'] },
   { category: 'Hobby og leker', terms: ['garn', 'strikk', 'hekle', 'hobby', 'leke', 'spill', 'puslespill', 'maling', 'perle', 'kosedyr', 'pipedyr', 'rasleboks', 'symaskin', 'scrapbook'] },
   { category: 'Skjønnhet og personlig pleie', terms: ['sminke', 'parfyme', 'hudpleie', 'kroppspleie', 'harpleie', 'hodebunn', 'intim', 'fotpleie', 'deodorant', 'ansiktspleie', 'barbering', 'sjampo', 'shampoo', 'neglelakk', 'ansiktskrem'] },
-  { category: 'Sport og trening', terms: ['trening', 'fotball', 'sykkel', 'loping', 'fitness', 'yoga'] },
-  { category: 'Hjem og hage', terms: ['solcelle', 'hage', 'lampe', 'lyslenke', 'fontene', 'powerbank', 'interior', 'mobel', 'kjokken', 'kitchen', 'home', 'hjem', 'pute', 'massasje', 'stovsuger', 'dekorasjon'] },
+  { category: 'Sport og trening', terms: ['trening', 'fotball', 'fodbold', 'sykkel', 'loping', 'fitness', 'yoga'] },
+  // Before Hjem: "home" is a broad English word, and a named power tool should stay a tool.
+  { category: 'Verktøy', terms: ['verktoy', 'skrutrekker', 'borrmaskin', 'vinkelsliper', 'stikksag', 'sirkelsag', 'muttertrekker', 'slipeark'] },
+  { category: 'Hjem og hage', terms: ['solcelle', 'hage', 'lampe', 'lyslenke', 'fontene', 'powerbank', 'interior', 'mobel', 'kjokken', 'kitchen', 'home', 'hjem', 'pute', 'massasje', 'stovsuger', 'dekorasjon', 'seng', 'madrass', 'dyne', 'sove', 'sovn', 'oppvarming'] },
   { category: 'Klær og sko', terms: ['sokk', 'sko', 'jakke', 'bukse', 'genser', 'tskjorte', 'skjorte', 'shirt', 'tee', 'kjole', 'skjort', 'lue', 'vott', 'hanske', 'jeans', 'hettegenser', 'dress', 'undertoy', 'troye', 'cardigan', 'shorts', 'toj', 'klaer', 'tights', 'vest', 'mellomlag', 'sweater', 'termose', 'sandal', 'stillong', 'parkas'] },
   { category: 'Elektronikk', terms: ['elektronikk', 'pc', 'laptop', 'baerbar', 'macbook', 'datamaskin', 'mobil', 'telefon', 'smartphone', 'nettbrett', 'hodetelefon', 'headset', 'oreprop', 'kamera', 'printer', 'blekk', 'router', 'nettverk', 'harddisk', 'ssd', 'prosessor', 'hovedkort', 'grafikkort', 'tastatur', 'konsoll', 'playstation', 'xbox', 'nintendo', 'antivirus', 'smartklokke', 'smartwatch', 'hoyttaler', 'soundbar', 'projektor', 'drone', 'minnekort', 'monitor', 'tv', 'lader'] },
 ]
@@ -68,6 +95,8 @@ export function normalizeCatalogCategory(input: {
   // Dogsome's category field is a tag cloud (Friluftsliv, DYREEIER, tur).
   // Those tags classify dog gear as Friluft og tur before the shop default.
   if (fold(input.merchant).includes('dogsome')) return fallback ?? 'Dyr'
+  // "Home Shirt" would match the Hjem term "home" before Sport.
+  if (fold(input.merchant).includes('retrofootball')) return fallback ?? 'Sport og trening'
 
   const rawCategory = (input.category ?? '').trim()
   const usefulCategory = categoryIsProductName(rawCategory, input.name) ? '' : rawCategory
