@@ -26,6 +26,9 @@ export const metadata: Metadata = {
   },
   verification: {
     google: 'tzLfsyKndSCqqJSj6I-t0fzIKndNUwUDbmIspbpXApg',
+    other: {
+      edcd17c21a1a50b: '14b779939a599621dadc696e7ca7bbdd',
+    },
   },
 };
 
