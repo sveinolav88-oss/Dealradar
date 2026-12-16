@@ -82,3 +82,97 @@ create table if not exists catalog_snapshots (
 );
 
 alter table catalog_snapshots enable row level security;
+
+-- Weekly email. The app role dealradar_app does not bypass RLS, so it needs the same
+-- app_full_access policy as the other tables. anon, authenticated and service_role
+-- are revoked so subscriber addresses stay off the Data API.
+create table if not exists newsletter_subscribers (
+  id uuid primary key default gen_random_uuid(),
+  email text not null,
+  status text not null default 'pending',
+  confirm_token text,
+  unsubscribe_token text not null,
+  consent_text text not null,
+  consent_version text not null,
+  consented_at timestamptz not null default now(),
+  confirmed_at timestamptz,
+  unsubscribed_at timestamptz,
+  confirm_email_status text not null default 'pending',
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  constraint newsletter_subscribers_email_unique unique (email),
+  constraint newsletter_subscribers_email_shape check (
+    email = lower(email)
+    and char_length(email) between 3 and 254
+    and position('@' in email) > 1
+    and email !~ '[[:space:]]'
+  ),
+  constraint newsletter_subscribers_status_check check (status in ('pending', 'confirmed', 'unsubscribed')),
+  constraint newsletter_subscribers_confirm_email_status_check check (confirm_email_status in ('pending', 'sent', 'skipped'))
+);
+
+create unique index if not exists newsletter_subscribers_confirm_token_idx
+  on newsletter_subscribers (confirm_token) where confirm_token is not null;
+create unique index if not exists newsletter_subscribers_unsubscribe_token_idx
+  on newsletter_subscribers (unsubscribe_token);
+create index if not exists newsletter_subscribers_confirmed_idx
+  on newsletter_subscribers (created_at, id) where status = 'confirmed';
+create index if not exists newsletter_subscribers_confirm_queue_idx
+  on newsletter_subscribers (created_at, id)
+  where status = 'pending' and confirm_email_status = 'pending';
+
+create table if not exists newsletter_deliveries (
+  id bigint generated always as identity primary key,
+  subscriber_id uuid not null references newsletter_subscribers (id) on delete cascade,
+  issue_key text not null,
+  status text not null default 'sending',
+  sent_at timestamptz,
+  created_at timestamptz not null default now(),
+  constraint newsletter_deliveries_once unique (subscriber_id, issue_key),
+  constraint newsletter_deliveries_status_check check (status in ('sending', 'sent', 'failed'))
+);
+
+alter table newsletter_subscribers enable row level security;
+alter table newsletter_deliveries enable row level security;
+
+do $$
+begin
+  if exists (select 1 from pg_roles where rolname = 'dealradar_app') then
+    if not exists (
+      select 1 from pg_policies
+      where schemaname = 'public' and tablename = 'newsletter_subscribers' and policyname = 'app_full_access'
+    ) then
+      create policy app_full_access on public.newsletter_subscribers
+        for all to dealradar_app using (true) with check (true);
+    end if;
+    if not exists (
+      select 1 from pg_policies
+      where schemaname = 'public' and tablename = 'newsletter_deliveries' and policyname = 'app_full_access'
+    ) then
+      create policy app_full_access on public.newsletter_deliveries
+        for all to dealradar_app using (true) with check (true);
+    end if;
+    grant select, insert, update, delete on public.newsletter_subscribers to dealradar_app;
+    grant select, insert, update, delete on public.newsletter_deliveries to dealradar_app;
+    execute format(
+      'grant usage, select on sequence %s to dealradar_app',
+      pg_get_serial_sequence('public.newsletter_deliveries', 'id')
+    );
+  end if;
+
+  if exists (select 1 from pg_roles where rolname = 'anon') then
+    execute 'revoke all on table public.newsletter_subscribers from anon';
+    execute 'revoke all on table public.newsletter_deliveries from anon';
+    execute format('revoke all on sequence %s from anon', pg_get_serial_sequence('public.newsletter_deliveries', 'id'));
+  end if;
+  if exists (select 1 from pg_roles where rolname = 'authenticated') then
+    execute 'revoke all on table public.newsletter_subscribers from authenticated';
+    execute 'revoke all on table public.newsletter_deliveries from authenticated';
+    execute format('revoke all on sequence %s from authenticated', pg_get_serial_sequence('public.newsletter_deliveries', 'id'));
+  end if;
+  if exists (select 1 from pg_roles where rolname = 'service_role') then
+    execute 'revoke all on table public.newsletter_subscribers from service_role';
+    execute 'revoke all on table public.newsletter_deliveries from service_role';
+    execute format('revoke all on sequence %s from service_role', pg_get_serial_sequence('public.newsletter_deliveries', 'id'));
+  end if;
+end $$;
