@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import DealStyles from '../deals/deal-styles'
 import { SiteFooter } from '../components/site-footer'
-import { SiteHeader } from '../components/site-header'
+import { SiteHeaderSlot } from '../components/site-header-slot'
 import { getPublishedCatalog } from '../../src/lib/published-catalog'
 import { activePartnerPrograms } from '../../src/lib/partners/registry'
 import { merchantSlug, shopPath } from '../../src/lib/urls'
@@ -38,7 +38,7 @@ export default async function ShopsPage() {
     <>
       <DealStyles />
       <main className="deals-page">
-        <SiteHeader />
+        <SiteHeaderSlot />
         <section className="deal-list-wrap">
           <div className="deal-list-head">
             <div>

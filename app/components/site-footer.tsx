@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { campaignPath, campaigns } from '../../src/lib/campaigns'
 import { topicLandings } from '../../src/lib/landings'
 
 export function SiteFooter() {
@@ -14,9 +15,7 @@ export function SiteFooter() {
         <Link href="/ukens-beste">Ukens beste</Link>
         <Link href="/kategorier">Kategorier</Link>
         <Link href="/butikker">Butikker</Link>
-        <Link href="/romjulssalg">Romjulssalg</Link>
-        <Link href="/januarsalg">Januarsalg</Link>
-        <Link href="/black-friday">Black Friday</Link>
+        {campaigns.map((campaign) => <Link key={campaign.slug} href={campaignPath(campaign)}>{campaign.navLabel}</Link>)}
         {topicLandings.map((landing) => <Link key={landing.slug} href={`/tilbud/${landing.slug}`}>{landing.h1}</Link>)}
         <Link href="/slik-fungerer-det">Slik fungerer det</Link>
         <Link href="/om-oss">Om oss</Link>

@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import DealStyles from '../deals/deal-styles';
 import { SiteFooter } from '../components/site-footer';
-import { SiteHeader } from '../components/site-header';
+import { SiteHeaderSlot } from '../components/site-header-slot';
 import { getPublishedCatalog } from '../../src/lib/published-catalog';
 import { categoriesWithDeals, categoryCopy } from '../../src/lib/category-copy';
 import { prepareCatalog } from '../../src/lib/present-deals';
@@ -26,7 +26,7 @@ export default async function CategoriesPage() {
   })).sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, 'nb'));
 
   return <><DealStyles /><main className="deals-page">
-    <SiteHeader />
+    <SiteHeaderSlot />
     <section className="deal-list-wrap">
       <div className="deal-list-head"><div><span className="section-kicker">LIVE</span><h1>Kategorier akkurat nå</h1></div></div>
       <p className="listing-intro">Her er kategoriene som har tilbud nå. Tomme kategorier er skjult til det kommer varer, men de gamle adressene virker fortsatt.</p>
