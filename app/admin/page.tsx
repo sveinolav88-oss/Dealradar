@@ -20,7 +20,8 @@ export default async function AdminPage() {
         <div style={{ marginBottom: 28 }}>
           <div style={{ color: '#7df5c5', fontSize: 13, fontWeight: 800, letterSpacing: '.14em', textTransform: 'uppercase' }}>DealRadar</div>
           <h1 style={{ fontSize: 'clamp(34px, 5vw, 58px)', lineHeight: .98, margin: '10px 0 12px', letterSpacing: '-.04em' }}>Control Center</h1>
-          <p style={{ margin: 0, color: '#91a7a0', maxWidth: 720 }}>Kataloget er et øyeblikksbilde av partnerfeedene, oppdatert når siden bygges og av den daglige cron-jobben. Siden krever ADMIN_PASSWORD.</p>
+          <p style={{ margin: '0 0 12px', color: '#91a7a0', maxWidth: 720 }}>Kataloget er et øyeblikksbilde av partnerfeedene, oppdatert når siden bygges og av den daglige cron-jobben. Siden krever ADMIN_PASSWORD.</p>
+          <p style={{ margin: 0 }}><a href="/admin/nyhetsbrev" style={{ color: '#7df5c5', fontWeight: 700 }}>Forhåndsvis ukens e-post</a></p>
         </div>
 
         <section style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(160px,1fr))', gap: 12, marginBottom: 28 }}>
