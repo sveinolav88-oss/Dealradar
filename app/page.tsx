@@ -1,12 +1,12 @@
 import Link from 'next/link';
 import DealStyles from './deals/deal-styles';
-import { DealCard } from './deals/deal-card';
 import { SiteFooter } from './components/site-footer';
 import { SiteHeader } from './components/site-header';
 import { getPublishedCatalog } from '../src/lib/published-catalog';
 import { categoriesWithDeals } from '../src/lib/category-copy';
+import { DealExplorer } from './components/deal-explorer';
+import { buildListing, HOME_DIVERSE_LIMIT } from '../src/lib/deal-filters';
 import { prepareCatalog } from '../src/lib/present-deals';
-import { selectDiverseDeals } from '../src/lib/ranking';
 import { organizationJsonLd, websiteJsonLd } from '../src/lib/seo';
 import { categoryPath } from '../src/lib/urls';
 
@@ -51,7 +51,7 @@ export const revalidate = 300;
 export default async function Home() {
   const result = await getPublishedCatalog();
   const catalog = prepareCatalog(result.catalog);
-  const deals = selectDiverseDeals(catalog, 12);
+  const listing = buildListing(catalog, undefined, { diverseLimit: HOME_DIVERSE_LIMIT });
   const categories = categoriesWithDeals(catalog);
 
   return (
@@ -80,14 +80,19 @@ export default async function Home() {
           <div>
             <span className="section-kicker">AKKURAT NÅ</span>
             <h2 id="home-deals-title">Sterkeste deals nå</h2>
-            <p>De største prisfallene fra norske nettbutikker i dag.</p>
+            <p>Start med de sterkeste dealene, eller filtrer for å se hva vi har i hver kategori.</p>
           </div>
           <Link className="primary-cta home-deals-all" href="/deals">Se alle deals</Link>
         </div>
-        {deals.length === 0 ? (
+        {listing.matched === 0 ? (
           <p className="home-empty">Ingen deals å vise akkurat nå. Kom tilbake om litt, eller se butikkene vi følger.</p>
         ) : (
-          <div className="deal-grid">{deals.map((deal, index) => <DealCard deal={deal} priority={index < 4} key={`${deal.merchant}-${deal.id}`} />)}</div>
+          <DealExplorer
+            initialDeals={listing.deals}
+            initialMatched={listing.matched}
+            initialCapped={listing.capped}
+            initialFacets={listing.facets}
+          />
         )}
       </section>
 
