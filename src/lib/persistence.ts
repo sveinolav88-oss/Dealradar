@@ -4,13 +4,24 @@ import { databaseConfigured, getPool } from './db'
 import { externalProductId } from './ingestion'
 import { isValidAffiliateUrl } from './affiliate-guard'
 import type { FeedProduct } from './feed-adapter'
-import type { PublishedCatalog } from './published-catalog'
+import { resolveCatalogUpdate } from './catalog-retention'
+import { readStoredCatalog, type PublishedCatalog } from './published-catalog'
 
 export { databaseConfigured }
 
 export async function saveCatalogSnapshot(catalog: PublishedCatalog) {
   const db = getPool()
-  if (!db) return { saved: false as const, error: 'DATABASE_URL is not configured' }
+  if (!db) return { saved: false as const, error: 'DATABASE_URL is not configured', catalog }
+
+  const previous = await readStoredCatalog()
+  const resolved = resolveCatalogUpdate(previous, catalog)
+  if (!resolved.save) {
+    console.error(`DealRadar kept the previous catalog snapshot: ${resolved.reason}`)
+    return { saved: false as const, retained: true as const, reason: resolved.reason, catalog: resolved.catalog }
+  }
+  if (resolved.retainedMerchants.length > 0) {
+    console.error(`DealRadar kept the previous products for feeds that failed this round: ${resolved.retainedMerchants.join(', ')}`)
+  }
 
   try {
     await db.query(
@@ -19,13 +30,13 @@ export async function saveCatalogSnapshot(catalog: PublishedCatalog) {
        on conflict (id) do update set
          generated_at = excluded.generated_at,
          payload = excluded.payload`,
-      [catalog.generatedAt, JSON.stringify(catalog)],
+      [resolved.catalog.generatedAt, JSON.stringify(resolved.catalog)],
     )
-    return { saved: true as const }
+    return { saved: true as const, retainedMerchants: resolved.retainedMerchants, catalog: resolved.catalog }
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Catalog snapshot failed'
     console.error('DealRadar could not store the catalog snapshot', message)
-    return { saved: false as const, error: message }
+    return { saved: false as const, error: message, catalog: resolved.catalog }
   }
 }
 
