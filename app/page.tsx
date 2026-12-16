@@ -1,7 +1,8 @@
 import Link from 'next/link';
 import DealStyles from './deals/deal-styles';
 import { SiteFooter } from './components/site-footer';
-import { SiteHeader } from './components/site-header';
+import { SiteHeaderSlot } from './components/site-header-slot';
+import { activeCampaign, campaignPath } from '../src/lib/campaigns';
 import { getPublishedCatalog } from '../src/lib/published-catalog';
 import { categoriesWithDeals } from '../src/lib/category-copy';
 import { DealExplorer } from './components/deal-explorer';
@@ -53,13 +54,14 @@ export default async function Home() {
   const catalog = prepareCatalog(result.catalog);
   const listing = buildListing(catalog, undefined, { diverseLimit: HOME_DIVERSE_LIMIT });
   const categories = categoriesWithDeals(catalog);
+  const campaign = activeCampaign();
 
   return (
     <div className="site">
       <DealStyles />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationJsonLd()) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteJsonLd()) }} />
-      <SiteHeader overlay />
+      <SiteHeaderSlot overlay />
 
       <header className="hero hero-compact" id="top">
         <div className="hero-lead">
@@ -74,6 +76,13 @@ export default async function Home() {
           <span className="cta-note">Gratis å bruke · ingen skjulte abonnement</span>
         </div>
       </header>
+
+      {campaign ? (
+        <aside className="season-banner">
+          <p>{campaign.banner}</p>
+          <Link href={campaignPath(campaign)}>{campaign.bannerCta}</Link>
+        </aside>
+      ) : null}
 
       <section className="home-deals" aria-labelledby="home-deals-title">
         <div className="home-deals-head">

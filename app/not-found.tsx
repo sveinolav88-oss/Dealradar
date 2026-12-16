@@ -1,10 +1,10 @@
 import Link from 'next/link'
-import { SiteHeader } from './components/site-header'
+import { SiteHeaderSlot } from './components/site-header-slot'
 
 export default function NotFound() {
   return (
     <main className="status-page">
-      <SiteHeader />
+      <SiteHeaderSlot />
       <div className="status-card">
         <p>404</p>
         <h1>Siden finnes ikke</h1>

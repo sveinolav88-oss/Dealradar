@@ -1,4 +1,5 @@
 import type { MetadataRoute } from 'next'
+import { campaignPath, campaigns, isCampaignActive } from './campaigns'
 import { CATALOG_CATEGORIES } from './categories'
 import { indexableTopics, topicLandings, type MatchableDeal } from './landings'
 import { SITE_URL, absoluteUrl } from './site'
@@ -15,9 +16,6 @@ const STATIC_PATHS: { path: string; changeFrequency: MetadataRoute.Sitemap[numbe
   { path: '/deals', changeFrequency: 'daily', priority: 0.9 },
   { path: '/kategorier', changeFrequency: 'daily', priority: 0.7 },
   { path: '/dagens-beste-tilbud', changeFrequency: 'daily', priority: 0.9 },
-  { path: '/romjulssalg', changeFrequency: 'daily', priority: 0.6 },
-  { path: '/januarsalg', changeFrequency: 'daily', priority: 0.6 },
-  { path: '/black-friday', changeFrequency: 'weekly', priority: 0.5 },
   { path: '/ukens-beste', changeFrequency: 'daily', priority: 0.8 },
   { path: '/slik-fungerer-det', changeFrequency: 'monthly', priority: 0.4 },
   { path: '/butikker', changeFrequency: 'daily', priority: 0.6 },
@@ -43,6 +41,15 @@ export function buildSitemap(now: Date, deals: SitemapDeal[] = []): MetadataRout
     changeFrequency: page.changeFrequency,
     priority: page.priority,
   }))
+
+  for (const campaign of campaigns) {
+    pages.push({
+      url: absoluteUrl(campaignPath(campaign)),
+      lastModified: stamp,
+      changeFrequency: 'daily',
+      priority: isCampaignActive(campaign, now) ? 0.8 : 0.5,
+    })
+  }
 
   for (const category of CATALOG_CATEGORIES) {
     pages.push({
@@ -127,6 +134,30 @@ export function itemListJsonLd(name: string, deals: { name: string; id: string; 
       position: index + 1,
       name: deal.name,
       url: absoluteUrl(productPath(deal)),
+    })),
+  }
+}
+
+export function collectionPageJsonLd(name: string, description: string, path: string) {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'CollectionPage',
+    name,
+    description,
+    url: absoluteUrl(path),
+    inLanguage: 'nb-NO',
+    isPartOf: { '@type': 'WebSite', name: 'DealRadar', url: SITE_URL },
+  }
+}
+
+export function faqJsonLd(items: { question: string; answer: string }[]) {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: items.map((item) => ({
+      '@type': 'Question',
+      name: item.question,
+      acceptedAnswer: { '@type': 'Answer', text: item.answer },
     })),
   }
 }

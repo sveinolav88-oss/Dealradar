@@ -12,7 +12,13 @@ const LINKS = [
   { href: '/om-oss', label: 'Om oss' },
 ] as const
 
-export function SiteHeader({ overlay = false }: { overlay?: boolean }) {
+export function SiteHeader({
+  overlay = false,
+  campaign = null,
+}: {
+  overlay?: boolean
+  campaign?: { href: string; label: string } | null
+}) {
   const [open, setOpen] = useState(false)
   const close = () => setOpen(false)
 
@@ -33,6 +39,9 @@ export function SiteHeader({ overlay = false }: { overlay?: boolean }) {
         <span aria-hidden="true" className="nav-toggle-bars" />
       </button>
       <nav id="hovedmeny" className="site-links" aria-label="Hovedmeny">
+        {campaign ? (
+          <Link className="nav-season" href={campaign.href} onClick={close}>{campaign.label}</Link>
+        ) : null}
         {LINKS.map((link) => (
           <Link key={link.href} href={link.href} onClick={close}>{link.label}</Link>
         ))}
