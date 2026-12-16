@@ -29,7 +29,7 @@ export function clearPartnerDealsCache() {
   inflight = null
 }
 
-export function getAllPartnerDeals(options?: { fresh?: boolean }) {
+export function getAllPartnerDeals(options?: { fresh?: boolean; concurrency?: number; retryFailed?: boolean }) {
   if (!options?.fresh && cached && Date.now() - cached.at < CACHE_TTL_MS) return Promise.resolve(cached.value)
   if (!options?.fresh && inflight) return inflight
 
@@ -44,17 +44,28 @@ export function getAllPartnerDeals(options?: { fresh?: boolean }) {
   return pending
 }
 
-async function loadAll(options?: { fresh?: boolean }): Promise<PartnerCatalog> {
+/** Downloads this many feeds at once. Forty-three at once gets the socket aborted. */
+export const FEED_DOWNLOAD_CONCURRENCY = 4
+
+async function loadAll(options?: { fresh?: boolean; concurrency?: number; retryFailed?: boolean }): Promise<PartnerCatalog> {
   const programs = activePartnerPrograms()
-  const results = await Promise.allSettled(programs.map((program) => loadPartnerFeed(program, { fresh: options?.fresh })))
+  const concurrency = options?.concurrency && options.concurrency > 0 ? options.concurrency : programs.length
+  let loaded = await mapWithConcurrency(programs, concurrency, (program) => loadProgram(program, options?.fresh))
+  if (options?.retryFailed) {
+    const failed = loaded.filter((entry) => entry.error)
+    if (failed.length > 0) {
+      const retried = await mapWithConcurrency(failed, Math.min(2, failed.length), (entry) => loadProgram(entry.program, options?.fresh))
+      const retryByMerchant = new Map(retried.map((entry) => [entry.merchant, entry]))
+      loaded = loaded.map((entry) => retryByMerchant.get(entry.merchant) ?? entry)
+    }
+  }
   const collected: { merchant: string; products: LoadedProduct[] }[] = []
   const errors: { merchant: string; error: string }[] = []
 
-  results.forEach((result, index) => {
-    const merchant = programs[index].merchant
-    if (result.status === 'fulfilled') collected.push({ merchant, products: result.value })
-    else errors.push({ merchant, error: result.reason instanceof Error ? result.reason.message : 'Ukjent feed-feil' })
-  })
+  for (const entry of loaded) {
+    if (entry.products) collected.push({ merchant: entry.merchant, products: entry.products })
+    else errors.push({ merchant: entry.merchant, error: entry.error ?? 'Ukjent feed-feil' })
+  }
 
   if (errors.length > 0) {
     console.error(`DealRadar feed errors: ${errors.map((entry) => `${entry.merchant}: ${entry.error}`).join(' | ')}`)
@@ -88,6 +99,47 @@ async function loadAll(options?: { fresh?: boolean }): Promise<PartnerCatalog> {
     priceHistory: databaseChecked ? 'database' : 'unavailable',
     candidates: selectIngestionCandidates(scored, tracked ?? new Set()),
   }
+}
+
+type PartnerProgram = ReturnType<typeof activePartnerPrograms>[number]
+
+async function loadProgram(program: PartnerProgram, fresh?: boolean): Promise<{
+  program: PartnerProgram
+  merchant: string
+  products?: LoadedProduct[]
+  error?: string
+}> {
+  try {
+    return { program, merchant: program.merchant, products: await loadPartnerFeed(program, { fresh }) }
+  } catch (error) {
+    return { program, merchant: program.merchant, error: feedErrorMessage(error) }
+  }
+}
+
+function feedErrorMessage(error: unknown) {
+  const message = error instanceof Error ? error.message : 'Ukjent feed-feil'
+  if (message === 'aborted' || message === 'The operation was aborted.') {
+    return 'connection aborted while downloading the feed'
+  }
+  return message
+}
+
+export async function runWithConcurrency<T, R>(items: T[], limit: number, task: (item: T) => Promise<R>) {
+  const results = new Array<R>(items.length)
+  let cursor = 0
+  const workers = Array.from({ length: Math.min(Math.max(limit, 1), items.length) }, async () => {
+    while (cursor < items.length) {
+      const index = cursor
+      cursor += 1
+      results[index] = await task(items[index])
+    }
+  })
+  await Promise.all(workers)
+  return results
+}
+
+async function mapWithConcurrency<T, R>(items: T[], limit: number, task: (item: T) => Promise<R>) {
+  return runWithConcurrency(items, limit, task)
 }
 
 function compareDeals(a: ScoredProduct, b: ScoredProduct) {

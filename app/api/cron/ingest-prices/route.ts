@@ -26,7 +26,9 @@ export async function GET(request: Request) {
   try {
     const result = await getAllPartnerDeals({ fresh: true })
     const snapshot = await persistDealSnapshot(result.candidates)
-    const catalogSnapshot = await saveCatalogSnapshot(toPublishedCatalog(result))
+    const storedCatalog = await saveCatalogSnapshot(toPublishedCatalog(result))
+    const catalogSnapshot = { ...storedCatalog }
+    delete catalogSnapshot.catalog
     let indexNow: { ok: boolean; submitted?: number; status?: number; error?: string } = { ok: false }
     try {
       indexNow = await pingIndexNow(indexableUrls(result.catalog))

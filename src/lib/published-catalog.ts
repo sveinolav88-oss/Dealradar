@@ -1,5 +1,6 @@
 import bundledSnapshot from '../../data/catalog-snapshot.json'
 import type { PartnerCatalog } from './all-partner-deals'
+import { isSevereRegression } from './catalog-retention'
 import { databaseConfigured, getPool } from './db'
 import { countHistoryDays } from './deal-engine'
 import { priceMovedThisWeek } from './weekly'
@@ -56,13 +57,21 @@ export function toPublishedCatalog(
   }
 }
 
-/** Prefer a newer stored snapshot, and never replace a full build snapshot with an empty one. */
+/** Prefer a newer snapshot, but never a thin one over a much fuller older one. */
 export function pickCatalog(bundled: PublishedCatalog, stored: PublishedCatalog | null): PublishedCatalog {
   if (!stored || !Number.isFinite(Date.parse(stored.generatedAt))) return bundled
   if (stored.publishableCount === 0 && bundled.publishableCount > 0) return bundled
   const bundledAt = Date.parse(bundled.generatedAt)
-  if (!Number.isFinite(bundledAt) || Date.parse(stored.generatedAt) >= bundledAt) return stored
-  return bundled
+  const storedAt = Date.parse(stored.generatedAt)
+  const newer = !Number.isFinite(bundledAt) || storedAt >= bundledAt ? stored : bundled
+  const older = newer === stored ? bundled : stored
+  if (isSevereRegression(older, newer)) return older
+  return newer
+}
+
+/** Direct read for the build and the cron. Page renders skip the database during `next build`. */
+export async function readStoredCatalog(): Promise<PublishedCatalog | null> {
+  return readSnapshot(false)
 }
 
 export function catalogFromUnknown(value: unknown): PublishedCatalog {
@@ -112,7 +121,11 @@ function skipDatabase() {
 }
 
 async function readStoredSnapshot(): Promise<PublishedCatalog | null> {
-  if (skipDatabase() || !databaseConfigured()) return null
+  return readSnapshot(true)
+}
+
+async function readSnapshot(respectBuildSkip: boolean): Promise<PublishedCatalog | null> {
+  if ((respectBuildSkip && skipDatabase()) || !databaseConfigured()) return null
   const db = getPool()
   if (!db) return null
 

@@ -22,6 +22,24 @@ test('a newer stored snapshot replaces the build snapshot', () => {
   assert.equal(pickCatalog(bundled, stored).generatedAt, '2026-12-15T18:00:00.000Z')
 })
 
+test('a newer but much thinner snapshot does not replace a full one', () => {
+  const full = catalogFromUnknown({
+    ...bundled,
+    generatedAt: '2026-12-16T07:12:00.000Z',
+    publishableCount: 2635,
+    successfulFeeds: Array.from({ length: 42 }, (_, index) => ({ merchant: `Shop ${index}`, products: 100, publishable: 60 })),
+  })
+  const thin = catalogFromUnknown({
+    ...bundled,
+    generatedAt: '2026-12-16T09:10:00.000Z',
+    publishableCount: 191,
+    successfulFeeds: Array.from({ length: 30 }, (_, index) => ({ merchant: `Shop ${index}`, products: 20, publishable: 6 })),
+    errors: [{ merchant: 'AktivVinter.no', error: 'connection aborted while downloading the feed' }],
+  })
+  assert.equal(pickCatalog(thin, full).publishableCount, 2635)
+  assert.equal(pickCatalog(full, thin).publishableCount, 2635)
+})
+
 test('an empty stored snapshot does not wipe a build that has deals', () => {
   const stored = catalogFromUnknown({
     generatedAt: '2026-12-16T03:00:00.000Z',
