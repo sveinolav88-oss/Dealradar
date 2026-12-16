@@ -1,1 +1,7 @@
-{"framework":"nextjs","crons":[{"path":"/api/cron/ingest-prices","schedule":"0 3 * * *"}]}
+{
+  "framework": "nextjs",
+  "crons": [
+    { "path": "/api/cron/ingest-prices", "schedule": "0 3 * * *" },
+    { "path": "/api/cron/newsletter", "schedule": "0 7 * * 4" }
+  ]
+}
