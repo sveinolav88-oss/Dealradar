@@ -3,6 +3,7 @@ import Link from 'next/link';
 import DealStyles from './deal-styles';
 import { DealCard } from './deal-card';
 import { SiteHeader } from '../components/site-header';
+import { NewsletterSignup } from '../components/newsletter-signup';
 import { SiteFooter } from '../components/site-footer';
 import { getPublishedCatalog } from '../../src/lib/published-catalog';
 import { categoriesWithDeals } from '../../src/lib/category-copy';
@@ -70,6 +71,7 @@ export default async function DealsPage({ searchParams }: { searchParams: Promis
 
       {publishable.length === 0 ? <div className="data-note"><div className="data-note-icon">✦</div><div><h2>Ingen produkter passerer filtrene.</h2><p>Prøv et annet søk eller fjern kategorifilteret. DealRadar viser heller færre produkter enn å fylle siden med svake tilbud.</p></div></div> : <><div className="result-meta"><span>{publishable.length} deal{publishable.length === 1 ? '' : 's'} funnet</span>{query || category ? <Link href="/deals">Nullstill filtre ×</Link> : <span>{matchCount > publishable.length ? `Viser de ${publishable.length} sterkeste av ${matchCount}` : 'Sortert med maks to kort på rad fra samme butikk'}</span>}</div><div className="deal-grid">{publishable.map((deal, index) => <DealCard deal={deal} priority={index < 4} key={`${deal.merchant}-${deal.id}`} />)}</div></>}
     </section>
+    <NewsletterSignup />
     <SiteFooter />
   </main></>;
 }

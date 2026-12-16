@@ -4,7 +4,7 @@ import { ContentPage } from '../components/content-page'
 
 export const metadata: Metadata = {
   title: 'Personvern',
-  description: 'Slik behandler DealRadar klikk, analyse og annonselenker. Vi ber ikke om konto for å bruke siden.',
+  description: 'Slik behandler DealRadar klikk, analyse, annonselenker og e-postlisten Ukens beste deals.',
   alternates: { canonical: '/personvern' },
 }
 
@@ -12,7 +12,11 @@ export default function Personvern() {
   return (
     <ContentPage>
       <h1>Personvern</h1>
-      <p>DealRadar viser deals fra partnerbutikker. Vi ber ikke om konto, navn eller e-post for å bruke siden.</p>
+      <p>DealRadar viser deals fra partnerbutikker. Du trenger ikke konto for å bruke siden. E-post ber vi bare om hvis du selv melder deg på Ukens beste deals.</p>
+      <h2>Ukens beste deals</h2>
+      <p>Påmeldingen er frivillig. Vi sender ikke e-posten før du har trykket på lenken i bekreftelsesmeldingen. Du kan melde deg av med lenken i hver e-post, uten å logge inn.</p>
+      <p>Når du melder deg på, lagrer vi e-postadressen, status (venter på bekreftelse, bekreftet eller avmeldt), tidspunkt for påmelding, samtykke, bekreftelse og avmelding, teksten og versjonen av samtykket du sa ja til, og tilfeldige koder som bare brukes i bekreftelses- og avmeldingslenken.</p>
+      <p>Etter avmelding beholder vi e-postadressen med status avmeldt, slik at vi ikke sender på nytt. Vil du at vi sletter den, skriv til <a href="mailto:hei@dealradar.no">hei@dealradar.no</a>. Vi bruker Resend til å sende e-posten. Vi selger ikke adressen.</p>
       <h2>Annonselenker</h2>
       <p>Lenker til butikkene er annonselenker. Klikk og kjøp kan spores av partnernettverket slik at DealRadar kan motta provisjon. Dette påvirker ikke prisen du betaler.</p>
       <h2>Analyse</h2>

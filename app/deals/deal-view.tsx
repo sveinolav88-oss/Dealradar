@@ -2,6 +2,8 @@ import Image from 'next/image';
 import Link from 'next/link';
 import DealStyles from './deal-styles';
 import { Breadcrumbs } from '../components/breadcrumbs';
+import { NewsletterSignup } from '../components/newsletter-signup';
+import { SiteFooter } from '../components/site-footer';
 import { SiteHeader } from '../components/site-header';
 import { outboundHref } from '../../src/lib/outbound';
 import { publicReasons, scoreLabelNb, showsNumericScore } from '../../src/lib/score-copy';
@@ -94,5 +96,7 @@ export function DealView({ deal, related }: { deal: DealViewDeal; related: DealV
       </article>
     </div>
     {related.length > 0 && <section className="related-deals"><div><span className="section-kicker">FLERE FRA SAMME KATEGORI</span><h2>Andre deals du kanskje liker</h2></div><div className="related-grid">{related.map((item) => <Link href={productPath(item)} key={`${item.merchant}-${item.id}`}><span>{item.merchant}</span><strong>{item.name}</strong><b>{money.format(item.currentPrice)}</b><em>{showsNumericScore(item.scoreSource, item.historyDays) ? `${item.score.score}/100` : 'Ny'} →</em></Link>)}</div></section>}
-  </main></>;
+    <NewsletterSignup />
+  </main>
+  <SiteFooter /></>;
 }

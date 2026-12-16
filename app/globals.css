@@ -141,3 +141,30 @@
   .explorer-apply{display:block;height:48px;border:0;border-radius:12px;background:#0a9b79;color:#fff;font:800 15px 'DM Sans',sans-serif;cursor:pointer;position:sticky;bottom:0}
   .explorer-search input,.explorer-field select,.explorer-field input{font-size:16px}
 }
+
+.newsletter-band{background:#e7f8f2;padding:48px max(20px,4vw) 56px}
+.newsletter-card{max-width:720px;margin:0 auto;background:#fff;color:#102019;border-radius:20px;padding:32px 28px;box-shadow:0 16px 40px rgba(8,40,32,.08)}
+.newsletter-card h2{font:800 34px/1.15 Manrope,sans-serif;letter-spacing:-.8px;margin:8px 0 12px;color:#102019}
+.newsletter-lead,.newsletter-note{font-size:18px;line-height:1.5;color:#24312c}
+.newsletter-lead{margin:0 0 20px}
+.newsletter-note{margin:0 0 18px;color:#3d4f48}
+.newsletter-email-label{display:block;font-size:16px;font-weight:700;margin-bottom:8px}
+.newsletter-card input[type="email"]{width:100%;height:56px;border-radius:12px;border:2px solid #b7d4c8;padding:0 16px;font:500 18px/1.2 'DM Sans',Arial,sans-serif;color:#102019;background:#fff}
+.newsletter-card input[type="email"]:focus-visible,.newsletter-card button:focus-visible,.newsletter-consent input:focus-visible{outline:3px solid #0a7d62;outline-offset:2px}
+.newsletter-consent{display:flex;gap:14px;align-items:flex-start;margin:18px 0;font-size:18px;line-height:1.45}
+.newsletter-consent input{width:28px;height:28px;margin-top:2px;flex:none;accent-color:#0a7d62}
+.newsletter-card button{width:100%;min-height:56px;border:0;border-radius:12px;background:#04382c;color:#fff;font:800 18px/1.2 'DM Sans',Arial,sans-serif;cursor:pointer}
+.newsletter-card button:disabled{opacity:.7;cursor:progress}
+.newsletter-status-msg{font-size:18px;line-height:1.45;margin:0 0 16px;padding:14px 16px;border-radius:12px}
+.newsletter-status-msg.is-ok{background:#e5f8ef;color:#04382c}
+.newsletter-status-msg.is-bad{background:#fde8e4;color:#6d2418}
+.newsletter-card a,.site .site-footer .newsletter-card a,.site-footer .newsletter-card a{color:#0a7d62;font-size:18px;font-weight:700}
+.newsletter-footer{margin:0 0 8px}
+.newsletter-footer .newsletter-card{margin:0;padding:24px 22px}
+.newsletter-footer .newsletter-card h2{font-size:28px}
+.newsletter-status p{font-size:18px;line-height:1.5}
+@media(max-width:700px){
+  .newsletter-band{padding:28px 16px 40px}
+  .newsletter-card,.newsletter-footer .newsletter-card{padding:22px 16px}
+  .newsletter-card h2,.newsletter-footer .newsletter-card h2{font-size:28px}
+}

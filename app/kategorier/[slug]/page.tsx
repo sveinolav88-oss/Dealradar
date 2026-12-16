@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import DealStyles from '../../deals/deal-styles';
+import { NewsletterSignup } from '../../components/newsletter-signup';
 import { SiteFooter } from '../../components/site-footer';
 import { SiteHeader } from '../../components/site-header';
 import { DealExplorer } from '../../components/deal-explorer';
@@ -79,6 +80,7 @@ export default async function CategoryPage({ params }: { params: Promise<{ slug:
             />
           )}
         </section>
+        <NewsletterSignup />
         <SiteFooter />
       </main>
     </>

@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import DealStyles from './deals/deal-styles';
+import { NewsletterSignup } from './components/newsletter-signup';
 import { SiteFooter } from './components/site-footer';
 import { SiteHeader } from './components/site-header';
 import { getPublishedCatalog } from '../src/lib/published-catalog';
@@ -95,6 +96,8 @@ export default async function Home() {
           />
         )}
       </section>
+
+      <NewsletterSignup />
 
       <main>
         <section className="how" id="metode">
