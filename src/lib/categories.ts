@@ -59,6 +59,22 @@ const MERCHANT_DEFAULTS: Record<string, CatalogCategory> = {
   'tropehagen': 'Dyr',
   'vstarcam': 'Elektronikk',
   'watertrade': 'Hjem og hage',
+  'globaltools': 'Verktøy',
+  'nordliva': 'Hjem og hage',
+  '99 skulpturer': 'Hjem og hage',
+  'cherry vintage': 'Klær og sko',
+  'collagenprolenk': 'Dyr',
+  'illux': 'Hjem og hage',
+  'rubio': 'Hjem og hage',
+  'wonder living': 'Hjem og hage',
+  'familiebutikken': 'Baby og barn',
+  'min-lille-kjaere': 'Baby og barn',
+  'min lille kjaere': 'Baby og barn',
+  'inkclub': 'Elektronikk',
+  'home-tex': 'Hjem og hage',
+  'home tex': 'Hjem og hage',
+  'biopeiser': 'Hjem og hage',
+  'wine store': 'Hjem og hage',
 }
 
 /**
@@ -73,15 +89,15 @@ const RULES: { category: CatalogCategory; terms: string[] }[] = [
   { category: 'Annet', terms: ['skoleutstyr'] },
   { category: 'Vintersport', terms: ['ski', 'snowboard', 'skoyte', 'langrenn', 'alpint', 'slalom', 'snow', 'skistav', 'pulk'] },
   { category: 'Friluft og tur', terms: ['friluft', 'telt', 'sovepose', 'ryggsekk', 'regnjakke', 'regnbukse', 'regntoy', 'regnsett', 'vandring', 'turutstyr', 'primus', 'stormkjokken', 'handkle', 'towel'] },
-  { category: 'Baby og barn', terms: ['baby', 'smokk', 'bleie', 'spedbarn', 'barnevogn', 'nyfodt', 'smokkekjede'] },
+  { category: 'Baby og barn', terms: ['baby', 'barne', 'smokk', 'bleie', 'spedbarn', 'barnevogn', 'nyfodt', 'smokkekjede'] },
   { category: 'Dyr', terms: ['hund', 'katt', 'fugl', 'due', 'dyre', 'halsband', 'fuglemater', 'valp', 'kennel', 'dyrefor', 'akvari', 'reptil', 'gnager'] },
   { category: 'Hobby og leker', terms: ['garn', 'strikk', 'hekle', 'hobby', 'leke', 'spill', 'puslespill', 'maling', 'perle', 'kosedyr', 'pipedyr', 'rasleboks', 'symaskin', 'scrapbook'] },
   { category: 'Skjønnhet og personlig pleie', terms: ['sminke', 'parfyme', 'hudpleie', 'kroppspleie', 'harpleie', 'hodebunn', 'intim', 'fotpleie', 'deodorant', 'ansiktspleie', 'barbering', 'sjampo', 'shampoo', 'neglelakk', 'ansiktskrem'] },
   { category: 'Sport og trening', terms: ['trening', 'fotball', 'fodbold', 'sykkel', 'loping', 'fitness', 'yoga'] },
   // Before Hjem: "home" is a broad English word, and a named power tool should stay a tool.
   { category: 'Verktøy', terms: ['verktoy', 'skrutrekker', 'borrmaskin', 'vinkelsliper', 'stikksag', 'sirkelsag', 'muttertrekker', 'slipeark'] },
-  { category: 'Hjem og hage', terms: ['solcelle', 'hage', 'lampe', 'lyslenke', 'fontene', 'powerbank', 'interior', 'mobel', 'kjokken', 'kitchen', 'home', 'hjem', 'pute', 'massasje', 'stovsuger', 'dekorasjon', 'seng', 'madrass', 'dyne', 'sove', 'sovn', 'oppvarming'] },
-  { category: 'Klær og sko', terms: ['sokk', 'sko', 'jakke', 'bukse', 'genser', 'tskjorte', 'skjorte', 'shirt', 'tee', 'kjole', 'skjort', 'lue', 'vott', 'hanske', 'jeans', 'hettegenser', 'dress', 'undertoy', 'troye', 'cardigan', 'shorts', 'toj', 'klaer', 'tights', 'vest', 'mellomlag', 'sweater', 'termose', 'sandal', 'stillong', 'parkas'] },
+  { category: 'Hjem og hage', terms: ['solcelle', 'hage', 'lampe', 'lyslenke', 'fontene', 'powerbank', 'interior', 'mobel', 'kjokken', 'kitchen', 'home', 'hjem', 'pute', 'massasje', 'stovsuger', 'dekorasjon', 'seng', 'madrass', 'dyne', 'sove', 'sovn', 'oppvarming', 'skulptur', 'peis'] },
+  { category: 'Klær og sko', terms: ['sokk', 'sko', 'jakke', 'bukse', 'genser', 'tskjorte', 'skjorte', 'shirt', 'tee', 'kjole', 'skjort', 'lue', 'vott', 'hanske', 'jeans', 'hettegenser', 'dress', 'undertoy', 'troye', 'cardigan', 'shorts', 'toj', 'klaer', 'tights', 'legging', 'vest', 'mellomlag', 'sweater', 'termose', 'sandal', 'stillong', 'parkas'] },
   { category: 'Elektronikk', terms: ['elektronikk', 'pc', 'laptop', 'baerbar', 'macbook', 'datamaskin', 'mobil', 'telefon', 'smartphone', 'nettbrett', 'hodetelefon', 'headset', 'oreprop', 'kamera', 'printer', 'blekk', 'router', 'nettverk', 'harddisk', 'ssd', 'prosessor', 'hovedkort', 'grafikkort', 'tastatur', 'konsoll', 'playstation', 'xbox', 'nintendo', 'antivirus', 'smartklokke', 'smartwatch', 'hoyttaler', 'soundbar', 'projektor', 'drone', 'minnekort', 'monitor', 'tv', 'lader'] },
 ]
 
@@ -166,11 +182,17 @@ function isWinterGarment(text: string) {
 function hasTerm(text: string, term: string) {
   const needle = fold(term)
   if (!needle) return false
-  return classificationWords(text).some((word) => (
-    word === needle
+  return classificationWords(text).some((word) => wordMatches(word, needle))
+}
+
+/** "ski" is a prefix of "skinn" (leather), which is not a winter-sport word. */
+function wordMatches(word: string, needle: string) {
+  if (needle === 'ski' && (word === 'skinn' || word.startsWith('skinn') || word === 'skifer' || word === 'skinke' || word === 'skisse' || word === 'skilt')) {
+    return false
+  }
+  return word === needle
     || (needle.length >= 3 && word.startsWith(needle))
     || (needle.length >= 4 && word.endsWith(needle))
-  ))
 }
 
 function classificationWords(text: string) {

@@ -48,13 +48,9 @@ export function explainFeedError(message: string) {
 }
 
 export function decodeFeedXml(bytes: Uint8Array, contentType?: string | null) {
-  const head = new TextDecoder('iso-8859-1').decode(bytes.subarray(0, 240))
+  const head = Buffer.from(bytes.subarray(0, 240)).toString('latin1')
   const charset = feedCharset(head, contentType)
-  try {
-    return new TextDecoder(charset).decode(bytes)
-  } catch {
-    return new TextDecoder('iso-8859-1').decode(bytes)
-  }
+  return decoderFor(charset).decode(bytes)
 }
 
 export function parsePrice(raw: string): number | null {
@@ -80,7 +76,7 @@ export function parseInStock(raw: string): boolean {
   const value = raw.trim().toLowerCase().replace(/\s+/g, ' ')
   if (!value) return true
   if (['in stock', 'in_stock', 'instock', 'yes', 'true', 'ja', 'på lager', 'pa lager'].includes(value)) return true
-  if (['0', 'out of stock', 'out_of_stock', 'outofstock', 'sold out', 'unavailable', 'backorder', 'preorder', 'nej', 'no', 'ikke', 'ikke på lager', 'ikke pa lager'].includes(value)) {
+  if (['0', 'out of stock', 'out_of_stock', 'outofstock', 'sold out', 'unavailable', 'backorder', 'preorder', 'nej', 'no', 'false', 'ikke', 'ikke på lager', 'ikke pa lager'].includes(value)) {
     return false
   }
   if (/^\d+$/.test(value)) return Number(value) > 0
@@ -101,11 +97,10 @@ export function topLevelCategory(value: string) {
 function productFromNode(node: XmlNode, merchant: string): FeedProduct | null {
   const id = first(node, ['produktid', 'productid', 'vareid', 'sku', 'id'])
   const name = first(node, ['produktnavn', 'productname', 'varenavn', 'name', 'title'])
-  const currentPrice = parsePrice(first(node, ['nypris', 'price', 'currentprice', 'pris']))
-  if (!id || !name || isPlaceholderProduct(name) || currentPrice == null || currentPrice <= 0) return null
-
-  const referenceRaw = first(node, ['glpris', 'oldprice', 'referenceprice', 'forpris'])
-  const referencePrice = referenceRaw ? parsePrice(referenceRaw) : null
+  const prices = feedPrices(node)
+  if (!id || !name || isPlaceholderProduct(name) || prices.current == null || prices.current <= 0) return null
+  const currentPrice = prices.current
+  const referencePrice = prices.reference
   const categoryPath = first(node, ['kategorinavn', 'category', 'categoryname', 'kategori']) || 'Annet'
   const imageUrl = first(node, ['billedurl', 'imageurl', 'image', 'pictureurl'])
   const { productUrl } = resolveProductUrl(node)
@@ -200,7 +195,21 @@ function decodeXml(value: string) {
       .replace(/&apos;/g, "'")
       .replace(/&#39;/g, "'")
   }
-  return text.trim()
+  return repairUtf8Mojibake(text.trim())
+}
+
+/**
+ * A few Partner-ads rows are UTF-8 inside an ISO-8859-1 feed. `5,0×70` then
+ * shows up as `5,0Ã—70`. Repair only strings that round-trip as UTF-8.
+ */
+function repairUtf8Mojibake(value: string) {
+  if (!value.includes('Ã') && !value.includes('Â')) return value
+  try {
+    const repaired = new TextDecoder('utf-8', { fatal: true }).decode(Buffer.from(value, 'latin1'))
+    return repaired.includes('\uFFFD') ? value : repaired
+  } catch {
+    return value
+  }
 }
 
 function normalizeEan(value: string) {
@@ -365,6 +374,29 @@ class ProductWindow {
   }
 }
 
+/** Top-N window shared with the Daisycon parser. Higher discounts stay. */
+export function createFeedWindow(limit = Number.POSITIVE_INFINITY) {
+  const window = new ProductWindow(limit)
+  return {
+    note() { window.note() },
+    canSkip(discount: number, inStock: boolean) { return window.canSkip(discount, inStock) },
+    add(product: FeedProduct) { window.add(product) },
+    products() { return window.products() },
+    get seen() { return window.seen },
+    get truncated() { return window.truncated },
+  }
+}
+
+/** `glpris` is the selling price when a feed does not send `nypris`, as Rubio Monocoat does. */
+function feedPrices(node: XmlNode) {
+  const currentRaw = first(node, ['nypris', 'price', 'currentprice', 'pris'])
+  const referenceRaw = first(node, ['glpris', 'oldprice', 'referenceprice', 'forpris'])
+  const reference = referenceRaw ? parsePrice(referenceRaw) : null
+  if (!currentRaw.trim() && reference != null && reference > 0) return { current: reference, reference: null }
+  const current = currentRaw ? parsePrice(currentRaw) : null
+  return { current, reference }
+}
+
 function plainTag(inner: string, tag: string) {
   const open = `<${tag}>`
   const start = inner.indexOf(open)
@@ -378,10 +410,15 @@ function plainTag(inner: string, tag: string) {
 /** Price and stock only, so rows that cannot enter the cap skip field decoding. */
 function quickRank(inner: string) {
   const id = plainTag(inner, 'produktid') || plainTag(inner, 'productid') || plainTag(inner, 'vareid') || plainTag(inner, 'sku') || plainTag(inner, 'id')
-  const price = parsePrice(plainTag(inner, 'nypris') || plainTag(inner, 'price') || plainTag(inner, 'currentprice') || plainTag(inner, 'pris'))
-  if (!id.trim() || price == null || price <= 0) return null
+  const currentRaw = plainTag(inner, 'nypris') || plainTag(inner, 'price') || plainTag(inner, 'currentprice') || plainTag(inner, 'pris')
   const referenceRaw = plainTag(inner, 'glpris') || plainTag(inner, 'oldprice') || plainTag(inner, 'referenceprice') || plainTag(inner, 'forpris')
-  const reference = referenceRaw ? parsePrice(referenceRaw) : null
+  const referenceParsed = referenceRaw ? parsePrice(referenceRaw) : null
+  const currentMissing = !currentRaw.trim()
+  const price = currentMissing && referenceParsed != null && referenceParsed > 0
+    ? referenceParsed
+    : parsePrice(currentRaw)
+  if (!id.trim() || price == null || price <= 0) return null
+  const reference = currentMissing ? null : referenceParsed
   const stockRaw = plainTag(inner, 'lagerantall') || plainTag(inner, 'lagerstatus') || plainTag(inner, 'instock') || plainTag(inner, 'stock') || plainTag(inner, 'availability') || plainTag(inner, 'lager')
   const discount = reference != null && reference > price ? 1 - price / reference : 0
   return { discount, inStock: parseInStock(stockRaw) }
@@ -469,10 +506,15 @@ export function buildPartnerAdsAffiliateUrl(template: string, productUrl: string
  * windows keeps the sitemap and category renders off this path entirely;
  * only the catalog refresh and the daily cron download feeds.
  */
-export async function fetchPartnerAdsFeed(feedUrl: string, merchant: string, options?: { fresh?: boolean }): Promise<FeedProduct[]> {
+export async function fetchPartnerAdsFeed(feedUrl: string, merchant: string, options?: { fresh?: boolean; timeoutMs?: number }): Promise<FeedProduct[]> {
+  const read = await readPartnerAdsFeed(feedUrl, merchant, options)
+  return read.products
+}
+
+export async function readPartnerAdsFeed(feedUrl: string, merchant: string, options?: { fresh?: boolean; timeoutMs?: number }): Promise<{ products: FeedProduct[]; seen: number }> {
   if (!feedUrl.startsWith('https://')) throw new Error('Partner-ads feed URL must use HTTPS')
 
-  const bodyTimeoutMs = options?.fresh ? 45_000 : 30_000
+  const bodyTimeoutMs = options?.timeoutMs ?? (options?.fresh ? 55_000 : 35_000)
   const started = Date.now()
   const response = await requestFeed(feedUrl, bodyTimeoutMs)
   if (response.status < 200 || response.status >= 300) {
@@ -483,7 +525,7 @@ export async function fetchPartnerAdsFeed(feedUrl: string, merchant: string, opt
   const parser = createPartnerAdsParser(merchant, MAX_PRODUCTS_PER_FEED)
   const prelude: Uint8Array[] = []
   let preludeBytes = 0
-  let decoder: TextDecoder | null = null
+  let decoder: XmlDecoder | null = null
   let head = ''
 
   const consume = (bytes: Uint8Array, stream: boolean) => {
@@ -493,6 +535,7 @@ export async function fetchPartnerAdsFeed(feedUrl: string, merchant: string, opt
   }
 
   let finished = false
+  let readError: Error | null = null
   try {
     for await (const value of response.body) {
       const bytes = value instanceof Uint8Array ? value : Buffer.from(value)
@@ -523,18 +566,24 @@ export async function fetchPartnerAdsFeed(feedUrl: string, merchant: string, opt
       }
     }
     finished = true
+  } catch (error) {
+    readError = error instanceof Error ? error : new Error('Partner-ads feed request failed')
   } finally {
     if (!finished) response.body.destroy()
   }
 
   const parsed = parser.finish()
+  if (readError && parsed.products.length === 0) throw readError
+  if (readError) {
+    console.error(`DealRadar feed ${merchant} ended early (${readError.message}); kept ${parsed.products.length} of ${parsed.seen}`)
+  }
   if (parsed.products.length === 0) {
     const error = partnerAdsFeedError(head)
     if (error) throw new Error(error)
   }
   console.info(`DealRadar feed ${merchant}: kept ${parsed.products.length} of ${parsed.seen} in ${Date.now() - started}ms`)
 
-  return parsed.products
+  return { products: parsed.products, seen: parsed.seen }
 }
 
 type FeedBody = AsyncIterable<Uint8Array> & { destroy: () => void; resume: () => void }
@@ -590,10 +639,24 @@ async function drainBody(body: FeedBody) {
   }
 }
 
-function decoderFor(charset: string) {
+type XmlDecoder = { decode(input?: Uint8Array, options?: { stream?: boolean }): string }
+
+function decoderFor(charset: string): XmlDecoder {
+  // Node's TextDecoder treats iso-8859-1 as windows-1252, so a UTF-8 "×"
+  // (bytes C3 97) cannot be repaired afterwards. Keep the raw Latin-1 bytes.
+  if (charset === 'iso-8859-1' || charset === 'latin1') return latin1Decoder()
   try {
     return new TextDecoder(charset)
   } catch {
-    return new TextDecoder('iso-8859-1')
+    return latin1Decoder()
+  }
+}
+
+function latin1Decoder(): XmlDecoder {
+  return {
+    decode(input?: Uint8Array) {
+      if (!input || input.byteLength === 0) return ''
+      return Buffer.from(input).toString('latin1')
+    },
   }
 }

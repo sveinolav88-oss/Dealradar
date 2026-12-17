@@ -11,6 +11,8 @@ export type FeedProduct = {
   productUrl?: string
   affiliateUrl?: string | null
   inStock?: boolean
+  /** Short plain-text description when the feed provides one. */
+  description?: string | null
 }
 
 /**
@@ -49,5 +51,6 @@ export function normalizeFeedProduct(raw: Record<string, unknown>): FeedProduct 
     productUrl: raw.productUrl ? String(raw.productUrl) : undefined,
     affiliateUrl: raw.affiliateUrl ? String(raw.affiliateUrl) : null,
     inStock: raw.inStock == null ? true : Boolean(raw.inStock),
+    description: raw.description ? String(raw.description) : null,
   }
 }

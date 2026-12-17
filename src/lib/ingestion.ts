@@ -19,6 +19,19 @@ export function externalProductId(merchant: string, id: string) {
   return `${merchant}:${id}`
 }
 
+/** Two feeds for one shop can list the same id. The first copy wins. */
+export function dedupeMerchantProducts<T extends { id: string; merchant: string }>(products: T[]) {
+  const seen = new Set<string>()
+  const unique: T[] = []
+  for (const product of products) {
+    const key = `${product.merchant}\0${product.id}`
+    if (seen.has(key)) continue
+    seen.add(key)
+    unique.push(product)
+  }
+  return unique
+}
+
 export function referenceDiscount(product: { currentPrice: number; referencePrice?: number | null }) {
   if (!product.referencePrice || product.referencePrice <= product.currentPrice) return 0
   return 1 - product.currentPrice / product.referencePrice
