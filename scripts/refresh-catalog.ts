@@ -31,6 +31,7 @@ async function main() {
     fresh: true,
     concurrency: FEED_DOWNLOAD_CONCURRENCY,
     retryFailed: true,
+    timeoutMs: 90_000,
   })
   const published = toPublishedCatalog(result)
   const stored = await saveCatalogSnapshot(published)

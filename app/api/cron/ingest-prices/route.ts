@@ -24,7 +24,12 @@ export async function GET(request: Request) {
   }
 
   try {
-    const result = await getAllPartnerDeals({ fresh: true })
+    const result = await getAllPartnerDeals({
+      fresh: true,
+      concurrency: 8,
+      retryFailed: true,
+      timeoutMs: 50_000,
+    })
     const snapshot = await persistDealSnapshot(result.candidates)
     const { catalog, ...catalogSnapshot } = await saveCatalogSnapshot(toPublishedCatalog(result))
     let indexNow: { ok: boolean; submitted?: number; status?: number; error?: string } = { ok: false }

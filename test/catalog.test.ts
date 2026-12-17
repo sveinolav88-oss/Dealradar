@@ -295,6 +295,36 @@ test('feed categories that are really product names are remapped', () => {
     merchant: 'Gnagerbutikken',
     category: 'Bur',
   }), 'Dyr')
+
+  assert.equal(normalizeCatalogCategory({
+    name: 'Hummel Sanne Tights',
+    merchant: 'Familiebutikken',
+    category: 'Barneklær > Jenteklær > Leggings Jente',
+  }), 'Baby og barn')
+
+  assert.equal(normalizeCatalogCategory({
+    name: 'Tonerkassett, erstatter OKI 47095703 Cyan',
+    merchant: 'inkClub',
+    category: '',
+  }), 'Elektronikk')
+
+  assert.equal(normalizeCatalogCategory({
+    name: 'Optimisten',
+    merchant: '99 Skulpturer NO',
+    category: 'Bronzeskulpturer > Store skulpturer',
+  }), 'Hjem og hage')
+
+  assert.equal(normalizeCatalogCategory({
+    name: 'Engelsk hjul Holzmann RSM710',
+    merchant: 'Globaltools.no',
+    category: 'Platesaks, valser og knekker',
+  }), 'Verktøy')
+
+  assert.equal(normalizeCatalogCategory({
+    name: 'Skinn Armbånd "Ship"',
+    merchant: 'Marjoe.no',
+    category: 'Ringer',
+  }), 'Annet')
 })
 
 test('size and color variants collapse to one deal', () => {

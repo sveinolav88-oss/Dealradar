@@ -20,7 +20,7 @@ export async function GET(request: Request) {
     return {
       key: program.key,
       merchant: program.merchant,
-      feedId: program.feedId,
+      feedId: program.feedId ?? program.programId ?? null,
       products: products.length,
       withShopUrl: products.filter((product) => product.productUrl).length,
       withAffiliateUrl: products.filter((product) => product.affiliateUrl).length,
@@ -43,7 +43,7 @@ export async function GET(request: Request) {
       ok: false,
       key: programs[index].key,
       merchant: programs[index].merchant,
-      feedId: programs[index].feedId,
+      feedId: programs[index].feedId ?? programs[index].programId ?? null,
       error: result.reason instanceof Error ? result.reason.message : 'Unable to read feed',
     }
   })

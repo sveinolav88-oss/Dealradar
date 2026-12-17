@@ -10,6 +10,9 @@ test('affiliate redirects stay on approved tracking hosts', () => {
   assert.equal(isAllowedAffiliateRedirect('https://shop.example/p'), false)
   assert.equal(isAllowedAffiliateRedirect('http://www.partner-ads.com/no/klikbanner.php'), false)
   assert.equal(isAllowedAffiliateRedirect('https://www.partner-ads.com/no/feed_udlaes.php?feedid=1'), false)
+  assert.equal(isAllowedAffiliateRedirect('https://jf79.net/c/?si=17030&li=1736463&wi=461494&pid=abc&dl=products%2Fhummel&ws='), true)
+  assert.equal(isAllowedAffiliateRedirect('https://evil.example/c/?si=17030&li=1&wi=461494'), false)
+  assert.equal(isAllowedAffiliateRedirect('https://fr135.net/feed?si=1&li=1&wi=1'), false)
   assert.equal(isAllowedAffiliateRedirect('not a url'), false)
 })
 
