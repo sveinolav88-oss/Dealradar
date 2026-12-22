@@ -68,6 +68,7 @@ test('approved programs use the feed banner on the tracking link', () => {
     assert.equal(program.feedId, feedId)
     assert.equal(program.cookieDays, Number(cookieDays))
     assert.equal(program.commissionPercent, undefined)
+    assert.ok(program.affiliateTemplate)
     const feed = new URL(program.feedUrl)
     const link = new URL(program.affiliateTemplate)
     assert.equal(feed.searchParams.get('partnerid'), '57447')
@@ -77,4 +78,63 @@ test('approved programs use the feed banner on the tracking link', () => {
     assert.equal(link.searchParams.get('bannerid'), bannerId)
     assert.equal(link.searchParams.get('htmlurl'), 'PRODUKTLINK')
   }
+})
+
+test('new Partner-ads and Daisycon feeds are on, and already configured shops are not duplicated', () => {
+  const added = new Map<string, [string, string, string]>([
+    ['globaltools', ['55135', '6', '6.4']],
+    ['nordliva', ['118748', '250', '10']],
+    ['skulpturer', ['101076', '161', '10']],
+    ['cherryvintage', ['92367', '126', '8']],
+    ['collagenpro', ['82142', '68', '6']],
+    ['copenhagenhealth', ['111030', '217', '25']],
+    ['copenhagenhealth2', ['119568', '253', '25']],
+    ['illux', ['56608', '12', '7']],
+    ['marjoe', ['103507', '172', '20']],
+    ['rubio', ['109618', '212', '12']],
+    ['wonderliving', ['118580', '249', '15']],
+  ])
+  for (const [key, [bannerId, feedId, commission]] of added) {
+    const program = partnerPrograms.find((item) => item.key === key)
+    assert.ok(program, key)
+    assert.equal(program.network ?? 'partner-ads', 'partner-ads')
+    assert.equal(isProgramEnabled(program), true)
+    assert.equal(program.partnerId, '57447')
+    assert.equal(program.bannerId, bannerId)
+    assert.equal(program.feedId, feedId)
+    assert.equal(program.commissionPercent, Number(commission))
+    const feed = new URL(program.feedUrl)
+    assert.equal(feed.searchParams.get('bannerid'), bannerId)
+    assert.equal(feed.searchParams.get('feedid'), feedId)
+    assert.match(feed.pathname, /feed_udlaes2\.php$/)
+  }
+
+  const daisycon = new Map<string, [string, string]>([
+    ['familiebutikken', ['17030', '7']],
+    ['minlillekjaere', ['19182', '1']],
+    ['inkclub', ['13546', '1']],
+    ['hometex', ['15499', '1']],
+    ['biopeiser', ['15512', '1']],
+    ['winestore', ['20111', '1']],
+  ])
+  for (const [key, [programId, standardId]] of daisycon) {
+    const program = partnerPrograms.find((item) => item.key === key)
+    assert.ok(program, key)
+    assert.equal(program.network, 'daisycon')
+    assert.equal(isProgramEnabled(program), true)
+    assert.equal(program.programId, programId)
+    assert.equal(program.standardId, standardId)
+    const feed = new URL(program.feedUrl)
+    assert.equal(feed.hostname, 'daisycon.io')
+    assert.equal(feed.searchParams.get('program_id'), programId)
+    assert.equal(feed.searchParams.get('standard_id'), standardId)
+    assert.equal(feed.searchParams.get('media_id'), '461494')
+    assert.equal(feed.searchParams.has('token'), false)
+  }
+
+  assert.equal(partnerPrograms.filter((program) => program.key === 'bymagnet').length, 1)
+  assert.equal(partnerPrograms.filter((program) => program.key === 'solarcamp').length, 1)
+  assert.equal(partnerPrograms.filter((program) => program.key === 'bymoller' && program.enabled === false).length, 1)
+  const keys = partnerPrograms.map((program) => program.key)
+  assert.equal(new Set(keys).size, keys.length)
 })

@@ -1,16 +1,21 @@
 import type { FeedProduct } from '../feed-adapter'
+import { fetchDaisyconFeed, withDaisyconSubId } from '../daisycon'
 import { dealUid } from '../outbound'
 import { buildPartnerAdsAffiliateUrl, fetchPartnerAdsFeed } from '../partner-ads'
 
 export type PartnerProgram = {
   key: string
   merchant: string
-  programId: string
-  partnerId: string
-  bannerId: string
-  feedId: string
+  /** Partner-ads when omitted. */
+  network?: 'partner-ads' | 'daisycon'
+  programId?: string
+  partnerId?: string
+  bannerId?: string
+  feedId?: string
+  /** Daisycon product-feed standard. 1 is general, 7 is fashion. */
+  standardId?: string
   feedUrl: string
-  affiliateTemplate: string
+  affiliateTemplate?: string
   /** Omitted when Partner-ads does not publish the rate on the feed or the click redirect. */
   commissionPercent?: number
   cookieDays?: number
@@ -560,6 +565,188 @@ export const partnerPrograms: PartnerProgram[] = [
     cookieDays: 40,
     approved: true,
   },
+  {
+    key: 'globaltools',
+    merchant: 'Globaltools.no',
+    partnerId: '57447',
+    bannerId: '55135',
+    feedId: '6',
+    feedUrl: 'https://www.partner-ads.com/no/feed_udlaes2.php?partnerid=57447&bannerid=55135&feedid=6',
+    affiliateTemplate: 'https://www.partner-ads.com/no/klikbanner.php?partnerid=57447&bannerid=55135&htmlurl=PRODUKTLINK',
+    commissionPercent: 6.4,
+    approved: true,
+  },
+  {
+    key: 'nordliva',
+    merchant: 'Nordliva',
+    partnerId: '57447',
+    bannerId: '118748',
+    feedId: '250',
+    feedUrl: 'https://www.partner-ads.com/no/feed_udlaes2.php?partnerid=57447&bannerid=118748&feedid=250',
+    affiliateTemplate: 'https://www.partner-ads.com/no/klikbanner.php?partnerid=57447&bannerid=118748&htmlurl=PRODUKTLINK',
+    commissionPercent: 10,
+    approved: true,
+  },
+  {
+    key: 'skulpturer',
+    merchant: '99 Skulpturer NO',
+    partnerId: '57447',
+    bannerId: '101076',
+    feedId: '161',
+    feedUrl: 'https://www.partner-ads.com/no/feed_udlaes2.php?partnerid=57447&bannerid=101076&feedid=161',
+    affiliateTemplate: 'https://www.partner-ads.com/no/klikbanner.php?partnerid=57447&bannerid=101076&htmlurl=PRODUKTLINK',
+    commissionPercent: 10,
+    approved: true,
+  },
+  {
+    key: 'cherryvintage',
+    merchant: 'Cherry Vintage NO',
+    partnerId: '57447',
+    bannerId: '92367',
+    feedId: '126',
+    feedUrl: 'https://www.partner-ads.com/no/feed_udlaes2.php?partnerid=57447&bannerid=92367&feedid=126',
+    affiliateTemplate: 'https://www.partner-ads.com/no/klikbanner.php?partnerid=57447&bannerid=92367&htmlurl=PRODUKTLINK',
+    commissionPercent: 8,
+    approved: true,
+  },
+  {
+    key: 'collagenpro',
+    merchant: 'CollagenPROlenk',
+    partnerId: '57447',
+    bannerId: '82142',
+    feedId: '68',
+    feedUrl: 'https://www.partner-ads.com/no/feed_udlaes2.php?partnerid=57447&bannerid=82142&feedid=68',
+    affiliateTemplate: 'https://www.partner-ads.com/no/klikbanner.php?partnerid=57447&bannerid=82142&htmlurl=PRODUKTLINK',
+    commissionPercent: 6,
+    approved: true,
+  },
+  {
+    key: 'copenhagenhealth',
+    merchant: 'Copenhagen Health NO',
+    partnerId: '57447',
+    bannerId: '111030',
+    feedId: '217',
+    feedUrl: 'https://www.partner-ads.com/no/feed_udlaes2.php?partnerid=57447&bannerid=111030&feedid=217',
+    affiliateTemplate: 'https://www.partner-ads.com/no/klikbanner.php?partnerid=57447&bannerid=111030&htmlurl=PRODUKTLINK',
+    commissionPercent: 25,
+    approved: true,
+  },
+  {
+    // Same merchant and, right now, the same products as feed 217. Catalog rows are deduped by merchant and product id.
+    key: 'copenhagenhealth2',
+    merchant: 'Copenhagen Health NO',
+    partnerId: '57447',
+    bannerId: '119568',
+    feedId: '253',
+    feedUrl: 'https://www.partner-ads.com/no/feed_udlaes2.php?partnerid=57447&bannerid=119568&feedid=253',
+    affiliateTemplate: 'https://www.partner-ads.com/no/klikbanner.php?partnerid=57447&bannerid=119568&htmlurl=PRODUKTLINK',
+    commissionPercent: 25,
+    approved: true,
+  },
+  {
+    key: 'illux',
+    merchant: 'Illux.no',
+    partnerId: '57447',
+    bannerId: '56608',
+    feedId: '12',
+    feedUrl: 'https://www.partner-ads.com/no/feed_udlaes2.php?partnerid=57447&bannerid=56608&feedid=12',
+    affiliateTemplate: 'https://www.partner-ads.com/no/klikbanner.php?partnerid=57447&bannerid=56608&htmlurl=PRODUKTLINK',
+    commissionPercent: 7,
+    approved: true,
+  },
+  {
+    key: 'marjoe',
+    merchant: 'Marjoe.no',
+    partnerId: '57447',
+    bannerId: '103507',
+    feedId: '172',
+    feedUrl: 'https://www.partner-ads.com/no/feed_udlaes2.php?partnerid=57447&bannerid=103507&feedid=172',
+    affiliateTemplate: 'https://www.partner-ads.com/no/klikbanner.php?partnerid=57447&bannerid=103507&htmlurl=PRODUKTLINK',
+    commissionPercent: 20,
+    approved: true,
+  },
+  {
+    key: 'rubio',
+    merchant: 'Rubio Monocoat NO',
+    partnerId: '57447',
+    bannerId: '109618',
+    feedId: '212',
+    feedUrl: 'https://www.partner-ads.com/no/feed_udlaes2.php?partnerid=57447&bannerid=109618&feedid=212',
+    affiliateTemplate: 'https://www.partner-ads.com/no/klikbanner.php?partnerid=57447&bannerid=109618&htmlurl=PRODUKTLINK',
+    commissionPercent: 12,
+    approved: true,
+  },
+  {
+    key: 'wonderliving',
+    merchant: 'Wonder Living',
+    partnerId: '57447',
+    bannerId: '118580',
+    feedId: '249',
+    feedUrl: 'https://www.partner-ads.com/no/feed_udlaes2.php?partnerid=57447&bannerid=118580&feedid=249',
+    affiliateTemplate: 'https://www.partner-ads.com/no/klikbanner.php?partnerid=57447&bannerid=118580&htmlurl=PRODUKTLINK',
+    commissionPercent: 15,
+    approved: true,
+  },
+  {
+    key: 'familiebutikken',
+    merchant: 'Familiebutikken',
+    network: 'daisycon',
+    programId: '17030',
+    standardId: '7',
+    feedId: '17030',
+    feedUrl: 'https://daisycon.io/datafeed/?media_id=461494&standard_id=7&language_code=no&locale_id=30&type=xml&program_id=17030&html_transform=none&rawdata=false&encoding=utf8&general=false',
+    approved: true,
+  },
+  {
+    key: 'minlillekjaere',
+    merchant: 'Min-lille-kjaere',
+    network: 'daisycon',
+    programId: '19182',
+    standardId: '1',
+    feedId: '19182',
+    feedUrl: 'https://daisycon.io/datafeed/?media_id=461494&standard_id=1&language_code=no&locale_id=1&type=xml&program_id=19182&html_transform=none&rawdata=false&encoding=utf8&general=false',
+    approved: true,
+  },
+  {
+    key: 'inkclub',
+    merchant: 'inkClub',
+    network: 'daisycon',
+    programId: '13546',
+    standardId: '1',
+    feedId: '13546',
+    feedUrl: 'https://daisycon.io/datafeed/?media_id=461494&standard_id=1&language_code=no&locale_id=30&type=xml&program_id=13546&html_transform=none&rawdata=false&encoding=utf8&general=false',
+    approved: true,
+  },
+  {
+    key: 'hometex',
+    merchant: 'HOME-TEX',
+    network: 'daisycon',
+    programId: '15499',
+    standardId: '1',
+    feedId: '15499',
+    feedUrl: 'https://daisycon.io/datafeed/?media_id=461494&standard_id=1&language_code=no&locale_id=30&type=xml&program_id=15499&html_transform=none&rawdata=false&encoding=utf8&general=false',
+    approved: true,
+  },
+  {
+    key: 'biopeiser',
+    merchant: 'Biopeiser-Shop',
+    network: 'daisycon',
+    programId: '15512',
+    standardId: '1',
+    feedId: '15512',
+    feedUrl: 'https://daisycon.io/datafeed/?media_id=461494&standard_id=1&language_code=no&locale_id=30&type=xml&program_id=15512&html_transform=none&rawdata=false&encoding=utf8&general=false',
+    approved: true,
+  },
+  {
+    key: 'winestore',
+    merchant: 'Wine Store',
+    network: 'daisycon',
+    programId: '20111',
+    standardId: '1',
+    feedId: '20111',
+    feedUrl: 'https://daisycon.io/datafeed/?media_id=461494&standard_id=1&language_code=no&locale_id=30&type=xml&program_id=20111&html_transform=none&rawdata=false&encoding=utf8&general=false',
+    approved: true,
+  },
 ]
 
 const feedOverrides: Record<string, string | undefined> = {
@@ -607,6 +794,23 @@ const feedOverrides: Record<string, string | undefined> = {
   tropehagen: process.env.TROPEHAGEN_FEED_URL,
   vstarcam: process.env.VSTARCAM_FEED_URL,
   watertrade: process.env.WATERTRADE_FEED_URL,
+  globaltools: process.env.GLOBALTOOLS_FEED_URL,
+  nordliva: process.env.NORDLIVA_FEED_URL,
+  skulpturer: process.env.SKULPTURER_FEED_URL,
+  cherryvintage: process.env.CHERRYVINTAGE_FEED_URL,
+  collagenpro: process.env.COLLAGENPRO_FEED_URL,
+  copenhagenhealth: process.env.COPENHAGENHEALTH_FEED_URL,
+  copenhagenhealth2: process.env.COPENHAGENHEALTH2_FEED_URL,
+  illux: process.env.ILLUX_FEED_URL,
+  marjoe: process.env.MARJOE_FEED_URL,
+  rubio: process.env.RUBIO_FEED_URL,
+  wonderliving: process.env.WONDERLIVING_FEED_URL,
+  familiebutikken: process.env.FAMILIEBUTIKKEN_FEED_URL,
+  minlillekjaere: process.env.MINLILLEKJAERE_FEED_URL,
+  inkclub: process.env.INKCLUB_FEED_URL,
+  hometex: process.env.HOMETEX_FEED_URL,
+  biopeiser: process.env.BIOPEISER_FEED_URL,
+  winestore: process.env.WINESTORE_FEED_URL,
 }
 
 const templateOverrides: Record<string, string | undefined> = {
@@ -654,6 +858,17 @@ const templateOverrides: Record<string, string | undefined> = {
   tropehagen: process.env.TROPEHAGEN_PRODUCT_LINK_TEMPLATE,
   vstarcam: process.env.VSTARCAM_PRODUCT_LINK_TEMPLATE,
   watertrade: process.env.WATERTRADE_PRODUCT_LINK_TEMPLATE,
+  globaltools: process.env.GLOBALTOOLS_PRODUCT_LINK_TEMPLATE,
+  nordliva: process.env.NORDLIVA_PRODUCT_LINK_TEMPLATE,
+  skulpturer: process.env.SKULPTURER_PRODUCT_LINK_TEMPLATE,
+  cherryvintage: process.env.CHERRYVINTAGE_PRODUCT_LINK_TEMPLATE,
+  collagenpro: process.env.COLLAGENPRO_PRODUCT_LINK_TEMPLATE,
+  copenhagenhealth: process.env.COPENHAGENHEALTH_PRODUCT_LINK_TEMPLATE,
+  copenhagenhealth2: process.env.COPENHAGENHEALTH2_PRODUCT_LINK_TEMPLATE,
+  illux: process.env.ILLUX_PRODUCT_LINK_TEMPLATE,
+  marjoe: process.env.MARJOE_PRODUCT_LINK_TEMPLATE,
+  rubio: process.env.RUBIO_PRODUCT_LINK_TEMPLATE,
+  wonderliving: process.env.WONDERLIVING_PRODUCT_LINK_TEMPLATE,
 }
 
 export function isProgramEnabled(program: PartnerProgram) {
@@ -674,11 +889,25 @@ export function programFeedUrl(program: PartnerProgram) {
 }
 
 export function programAffiliateTemplate(program: PartnerProgram) {
-  return templateOverrides[program.key] || program.affiliateTemplate
+  return templateOverrides[program.key] || program.affiliateTemplate || ''
 }
 
-export async function loadPartnerFeed(program: PartnerProgram, options?: { fresh?: boolean }): Promise<FeedProduct[]> {
+export async function loadPartnerFeed(program: PartnerProgram, options?: { fresh?: boolean; timeoutMs?: number }): Promise<FeedProduct[]> {
   if (!program.approved || !isProgramEnabled(program)) return []
+  if (program.network === 'daisycon') {
+    const products = await fetchDaisyconFeed(programFeedUrl(program), program.merchant, {
+      fresh: options?.fresh,
+      timeoutMs: options?.timeoutMs,
+      assumeNok: true,
+    })
+    return products.map((product) => ({
+      ...product,
+      affiliateUrl: product.affiliateUrl
+        ? withDaisyconSubId(product.affiliateUrl, dealUid(program.merchant, product.id))
+        : null,
+    }))
+  }
+
   const products = await fetchPartnerAdsFeed(programFeedUrl(program), program.merchant, options)
   const template = programAffiliateTemplate(program)
 

@@ -1,5 +1,8 @@
 const DEFAULT_HOSTS = ['partner-ads.com', 'www.partner-ads.com']
 
+/** Click domains seen on the approved Daisycon feeds, plus Daisycon's own hosts. */
+const DAISYCON_CLICK_HOSTS = ['jf79.net', 'rkn3.net', 'fr135.net', 'daisycon.com', 'daisycon.io', 'daisycon.net', 'daisycon.nl']
+
 export function dealUid(merchant: string, productId: string) {
   const prefix = (process.env.PARTNER_ADS_UID_PREFIX || 'dealradar').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 24) || 'dealradar'
   const merchantKey = merchant
@@ -25,6 +28,7 @@ export function isAllowedAffiliateRedirect(value: string) {
   try {
     const url = new URL(value)
     if (url.protocol !== 'https:') return false
+    if (isDaisyconClick(url)) return true
     const host = url.hostname.toLowerCase()
     const allowed = allowedAffiliateHosts()
     if (!allowed.some((entry) => host === entry || host.endsWith(`.${entry}`))) return false
@@ -35,6 +39,13 @@ export function isAllowedAffiliateRedirect(value: string) {
   } catch {
     return false
   }
+}
+
+function isDaisyconClick(url: URL) {
+  const host = url.hostname.toLowerCase()
+  if (!DAISYCON_CLICK_HOSTS.some((entry) => host === entry || host.endsWith(`.${entry}`))) return false
+  if (url.pathname.replace(/\/+$/, '') !== '/c') return false
+  return Boolean(url.searchParams.get('si') && url.searchParams.get('li') && url.searchParams.get('wi'))
 }
 
 export function outboundHref(input: { affiliateUrl: string; merchant: string; productId: string }) {

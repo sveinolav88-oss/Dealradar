@@ -1,4 +1,4 @@
-import { externalProductId, referenceDiscount, selectIngestionCandidates } from './ingestion'
+import { dedupeMerchantProducts, externalProductId, referenceDiscount, selectIngestionCandidates } from './ingestion'
 import { loadPriceHistory, loadTrackedExternalIds } from './price-history'
 import { activePartnerPrograms, loadPartnerFeed } from './partners/registry'
 import { selectDiverseDeals } from './ranking'
@@ -29,7 +29,7 @@ export function clearPartnerDealsCache() {
   inflight = null
 }
 
-export function getAllPartnerDeals(options?: { fresh?: boolean; concurrency?: number; retryFailed?: boolean }) {
+export function getAllPartnerDeals(options?: { fresh?: boolean; concurrency?: number; retryFailed?: boolean; timeoutMs?: number }) {
   if (!options?.fresh && cached && Date.now() - cached.at < CACHE_TTL_MS) return Promise.resolve(cached.value)
   if (!options?.fresh && inflight) return inflight
 
@@ -47,16 +47,16 @@ export function getAllPartnerDeals(options?: { fresh?: boolean; concurrency?: nu
 /** Downloads this many feeds at once. Forty-three at once gets the socket aborted. */
 export const FEED_DOWNLOAD_CONCURRENCY = 4
 
-async function loadAll(options?: { fresh?: boolean; concurrency?: number; retryFailed?: boolean }): Promise<PartnerCatalog> {
+async function loadAll(options?: { fresh?: boolean; concurrency?: number; retryFailed?: boolean; timeoutMs?: number }): Promise<PartnerCatalog> {
   const programs = activePartnerPrograms()
-  const concurrency = options?.concurrency && options.concurrency > 0 ? options.concurrency : programs.length
-  let loaded = await mapWithConcurrency(programs, concurrency, (program) => loadProgram(program, options?.fresh))
+  const concurrency = options?.concurrency && options.concurrency > 0 ? options.concurrency : 8
+  let loaded = await mapWithConcurrency(programs, concurrency, (program) => loadProgram(program, options?.fresh, options?.timeoutMs))
   if (options?.retryFailed) {
     const failed = loaded.filter((entry) => entry.error)
     if (failed.length > 0) {
-      const retried = await mapWithConcurrency(failed, Math.min(2, failed.length), (entry) => loadProgram(entry.program, options?.fresh))
-      const retryByMerchant = new Map(retried.map((entry) => [entry.merchant, entry]))
-      loaded = loaded.map((entry) => retryByMerchant.get(entry.merchant) ?? entry)
+      const retried = await mapWithConcurrency(failed, Math.min(2, failed.length), (entry) => loadProgram(entry.program, options?.fresh, options?.timeoutMs))
+      const retryByKey = new Map(retried.map((entry) => [entry.program.key, entry]))
+      loaded = loaded.map((entry) => retryByKey.get(entry.program.key) ?? entry)
     }
   }
   const collected: { merchant: string; products: LoadedProduct[] }[] = []
@@ -82,7 +82,7 @@ async function loadAll(options?: { fresh?: boolean; concurrency?: number; retryF
     merchant: feed.merchant,
     products: feed.products.map((product) => scorePartnerProduct(product, history?.get(externalProductId(product.merchant, product.id)), databaseChecked)),
   }))
-  const scored = scoredFeeds.flatMap((feed) => feed.products)
+  const scored = dedupeMerchantProducts(scoredFeeds.flatMap((feed) => feed.products))
   const catalog = groupVariants(scored.filter((product) => product.publishable)).sort(compareDeals)
 
   return {
@@ -103,14 +103,14 @@ async function loadAll(options?: { fresh?: boolean; concurrency?: number; retryF
 
 type PartnerProgram = ReturnType<typeof activePartnerPrograms>[number]
 
-async function loadProgram(program: PartnerProgram, fresh?: boolean): Promise<{
+async function loadProgram(program: PartnerProgram, fresh?: boolean, timeoutMs?: number): Promise<{
   program: PartnerProgram
   merchant: string
   products?: LoadedProduct[]
   error?: string
 }> {
   try {
-    return { program, merchant: program.merchant, products: await loadPartnerFeed(program, { fresh }) }
+    return { program, merchant: program.merchant, products: await loadPartnerFeed(program, { fresh, timeoutMs }) }
   } catch (error) {
     return { program, merchant: program.merchant, error: feedErrorMessage(error) }
   }

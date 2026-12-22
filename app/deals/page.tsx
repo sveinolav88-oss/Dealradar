@@ -2,8 +2,8 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import DealStyles from './deal-styles';
 import { DealCard } from './deal-card';
-import { SiteHeader } from '../components/site-header';
 import { NewsletterSignup } from '../components/newsletter-signup';
+import { SiteHeaderSlot } from '../components/site-header-slot';
 import { SiteFooter } from '../components/site-footer';
 import { getPublishedCatalog } from '../../src/lib/published-catalog';
 import { categoriesWithDeals } from '../../src/lib/category-copy';
@@ -55,7 +55,7 @@ export default async function DealsPage({ searchParams }: { searchParams: Promis
   const categoryOptions = categoriesWithDeals(collapsed);
 
   return <><DealStyles /><script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(itemListJsonLd('Dagens deals', publishable)) }} /><main className="deals-page">
-    <SiteHeader />
+    <SiteHeaderSlot />
 
     <section className="deals-hero"><div><span className="eyebrow light">DEALRADAR · LIVE</span><h1>Deals som tåler et nærmere blikk.</h1><p>Vi henter ekte produktdata fra {result.partnerCount} partnerbutikker. Et tall for Deal Score vises bare når vi har sett prisen over flere dager. Før det står rabatten mot butikkens oppgitte førpris.</p></div><div className="method-card"><span>SLIK LESER DU KORTET</span><strong>Ny, eller en score</strong><small>«Ny» betyr at vi ikke har nok egen prishistorikk ennå. Prosenten er da rabatt mot oppgitt førpris, ikke et bevis på laveste pris.</small></div></section>
 

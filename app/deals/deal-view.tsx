@@ -4,7 +4,7 @@ import DealStyles from './deal-styles';
 import { Breadcrumbs } from '../components/breadcrumbs';
 import { NewsletterSignup } from '../components/newsletter-signup';
 import { SiteFooter } from '../components/site-footer';
-import { SiteHeader } from '../components/site-header';
+import { SiteHeaderSlot } from '../components/site-header-slot';
 import { outboundHref } from '../../src/lib/outbound';
 import { publicReasons, scoreLabelNb, showsNumericScore } from '../../src/lib/score-copy';
 import { absoluteUrl } from '../../src/lib/site';
@@ -54,7 +54,7 @@ export function DealView({ deal, related }: { deal: DealViewDeal; related: DealV
   };
   return <><DealStyles /><main className="detail-page">
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(productSchema) }} />
-    <SiteHeader />
+    <SiteHeaderSlot />
     <div className="detail-wrap">
       <div className={deal.imageUrl?.startsWith('https://') ? 'detail-art has-image' : 'detail-art'}>
         {deal.imageUrl?.startsWith('https://') ? <Image src={deal.imageUrl} alt={deal.name} fill sizes="(max-width: 900px) 100vw, 430px" style={{ objectFit: 'contain' }} /> : <b>◉</b>}

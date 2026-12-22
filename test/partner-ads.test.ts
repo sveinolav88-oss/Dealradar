@@ -104,12 +104,31 @@ test('decodes iso-8859-1 feeds using the XML declaration', () => {
   assert.equal(product.inStock, false)
 })
 
+test('a feed that only sends glpris uses it as the current price', () => {
+  const xml = `<?xml version="1.0" encoding="iso-8859-1"?><produkter><produkt><produktid>43511734403114</produktid><produktnavn>Exterior Wood Cleaner / 100 ml</produktnavn><glpris>80.95</glpris><lagerantall>in stock</lagerantall><vareurl>https://www.partner-ads.com/no/klikbanner.php?bannerid=109618&amp;partnerid=57447&amp;htmlurl=https://rubiomonocoat.no/products/cleaner</vareurl></produkt></produkter>`
+  const [product] = parsePartnerAdsXml(xml, 'Rubio Monocoat NO')
+  assert.equal(product.currentPrice, 80.95)
+  assert.equal(product.referencePrice, null)
+  assert.equal(product.productUrl, 'https://rubiomonocoat.no/products/cleaner')
+  assert.equal(product.category, 'Hjem og hage')
+})
+
+test('utf-8 bytes inside an iso-8859-1 feed are repaired', () => {
+  const xml = '<?xml version="1.0" encoding="iso-8859-1"?><produkter><produkt><produktid>523736</produktid><produktnavn>NKT 5,0×70</produktnavn><nypris>390</nypris><glpris>716</glpris></produkt></produkter>'
+  const decoded = decodeFeedXml(Buffer.from(xml, 'utf8'))
+  const [product] = parsePartnerAdsXml(decoded, 'Globaltools.no')
+  assert.equal(product.name, 'NKT 5,0×70')
+  assert.equal(product.category, 'Verktøy')
+})
+
 test('stock counts do not treat 10 as out of stock', () => {
   assert.equal(parseInStock('10'), true)
   assert.equal(parseInStock('0'), false)
   assert.equal(parseInStock('in stock'), true)
   assert.equal(parseInStock('out_of_stock'), false)
   assert.equal(parseInStock('backorder'), false)
+  assert.equal(parseInStock('false'), false)
+  assert.equal(parseInStock('true'), true)
   assert.equal(parsePrice('1,234.50'), 1234.5)
   assert.equal(parsePrice('959.00'), 959)
 })

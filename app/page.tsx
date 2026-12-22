@@ -2,11 +2,14 @@ import Link from 'next/link';
 import DealStyles from './deals/deal-styles';
 import { NewsletterSignup } from './components/newsletter-signup';
 import { SiteFooter } from './components/site-footer';
-import { SiteHeader } from './components/site-header';
+import { SiteHeaderSlot } from './components/site-header-slot';
+import { activeCampaign, campaignPath } from '../src/lib/campaigns';
 import { getPublishedCatalog } from '../src/lib/published-catalog';
 import { categoriesWithDeals } from '../src/lib/category-copy';
 import { DealExplorer } from './components/deal-explorer';
+import { HeroRadar } from './components/hero-radar';
 import { buildListing, HOME_DIVERSE_LIMIT } from '../src/lib/deal-filters';
+import { heroSnapshotLine } from '../src/lib/hero-radar';
 import { prepareCatalog } from '../src/lib/present-deals';
 import { organizationJsonLd, websiteJsonLd } from '../src/lib/seo';
 import { categoryPath } from '../src/lib/urls';
@@ -54,27 +57,43 @@ export default async function Home() {
   const catalog = prepareCatalog(result.catalog);
   const listing = buildListing(catalog, undefined, { diverseLimit: HOME_DIVERSE_LIMIT });
   const categories = categoriesWithDeals(catalog);
+  const campaign = activeCampaign();
+  const radarStats = heroSnapshotLine({
+    catalog: result.catalog,
+    successfulFeeds: result.successfulFeeds,
+    generatedAt: result.generatedAt,
+  });
 
   return (
     <div className="site">
       <DealStyles />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationJsonLd()) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteJsonLd()) }} />
-      <SiteHeader overlay />
+      <SiteHeaderSlot overlay />
 
       <header className="hero hero-compact" id="top">
-        <div className="hero-lead">
-          <span className="eyebrow">DEALRADAR · LIVE DEALS</span>
-          <h1>Ikke stol på<br /><span>førprisen.</span></h1>
-          <p className="hero-long">DealRadar viser tilbud fra norske nettbutikker og skiller en dokumentert lav pris fra en rabatt butikken selv har satt. Annonselenkene er merket, og siden er gratis å bruke.</p>
-          <p className="hero-short">Ekte tilbud fra norske nettbutikker. Annonselenkene er merket.</p>
-          <div className="hero-actions">
-            <Link className="primary-cta" href="/deals"><span>✦</span> Se alle deals</Link>
-            <Link className="secondary-cta" href="/slik-fungerer-det">Slik fungerer det</Link>
+        <div className="hero-layout">
+          <div className="hero-lead">
+            <span className="eyebrow">DEALRADAR · LIVE DEALS</span>
+            <h1>Ikke stol på<br /><span>førprisen.</span></h1>
+            <p className="hero-long">DealRadar viser tilbud fra norske nettbutikker og skiller en dokumentert lav pris fra en rabatt butikken selv har satt. Annonselenkene er merket, og siden er gratis å bruke.</p>
+            <p className="hero-short">Ekte tilbud fra norske nettbutikker. Annonselenkene er merket.</p>
+            <div className="hero-actions">
+              <Link className="primary-cta" href="/deals"><span>✦</span> Se alle deals</Link>
+              <Link className="secondary-cta" href="/slik-fungerer-det">Slik fungerer det</Link>
+            </div>
+            <span className="cta-note">Gratis å bruke · ingen skjulte abonnement</span>
           </div>
-          <span className="cta-note">Gratis å bruke · ingen skjulte abonnement</span>
+          <HeroRadar deals={listing.deals} stats={radarStats} />
         </div>
       </header>
+
+      {campaign ? (
+        <aside className="season-banner">
+          <p>{campaign.banner}</p>
+          <Link href={campaignPath(campaign)}>{campaign.bannerCta}</Link>
+        </aside>
+      ) : null}
 
       <section className="home-deals" aria-labelledby="home-deals-title">
         <div className="home-deals-head">

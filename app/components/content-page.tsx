@@ -1,13 +1,13 @@
 import DealStyles from '../deals/deal-styles'
 import { SiteFooter } from './site-footer'
-import { SiteHeader } from './site-header'
+import { SiteHeaderSlot } from './site-header-slot'
 
 export function ContentPage({ children }: { children: React.ReactNode }) {
   return (
     <>
       <DealStyles />
       <main className="deals-page">
-        <SiteHeader />
+        <SiteHeaderSlot />
         <article className="content-page">{children}</article>
         <SiteFooter />
       </main>

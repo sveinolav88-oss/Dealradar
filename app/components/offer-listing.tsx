@@ -3,7 +3,7 @@ import { DealCard, type DealCardDeal } from '../deals/deal-card'
 import { Breadcrumbs } from './breadcrumbs'
 import { NewsletterSignup } from './newsletter-signup'
 import { SiteFooter } from './site-footer'
-import { SiteHeader } from './site-header'
+import { SiteHeaderSlot } from './site-header-slot'
 import { itemListJsonLd } from '../../src/lib/seo'
 
 export function OfferListing({
@@ -26,7 +26,7 @@ export function OfferListing({
       <DealStyles />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(itemListJsonLd(h1, deals)) }} />
       <main className="deals-page">
-        <SiteHeader />
+        <SiteHeaderSlot />
         <section className="deal-list-wrap">
           <Breadcrumbs items={crumbs} />
           <div className="deal-list-head">

@@ -1,18 +1,18 @@
 # DealRadar
 
-**DealRadar.no** is a Norwegian affiliate deal site. It reads approved Partner-ads product feeds, scores them, and publishes only the offers that clear the bar.
+**DealRadar.no** is a Norwegian affiliate deal site. It reads approved Partner-ads and Daisycon product feeds, scores them, and publishes only the offers that clear the bar.
 
 > **No affiliate link = no DealRadar deal.** Affiliate links are disclosed on the product page.
 
 ## What is live
 
-Eighteen Partner-ads programs are active in `src/lib/partners/registry.ts`. ByMoller is kept in the registry with `enabled: false` and is not fetched. Set `BYMOLLER_FEED_URL` to turn it back on. Feeds use Danish/Norwegian tags (`<produkt>`, `<produktnavn>`, `<produktid>`) and are decoded as the encoding declared in the XML, usually ISO-8859-1. A response that is an error page is a failed feed even when it contains `<`.
+Approved programs live in `src/lib/partners/registry.ts`. ByMoller is kept there with `enabled: false` and is not fetched. Set `BYMOLLER_FEED_URL` to turn it back on. Partner-ads feeds use Danish/Norwegian tags (`<produkt>`, `<produktnavn>`, `<produktid>`) and are decoded as the encoding declared in the XML, usually ISO-8859-1. A response that is an error page is a failed feed even when it contains `<`. Daisycon feeds are UTF-8 `<product_info>` rows (general standard 1, and fashion standard 7 for Familiebutikken), paged with `records`, and use the click URL from the feed. Shops already in the registry are not added again. One feed timing out or returning an error is recorded and the rest of the catalog still builds.
 
 `/deals` shows up to 100 deduped deals. Size and color variants of the same product are one card. The default order still follows Deal Score, but one shop cannot fill the whole page: after two cards in a row from the same merchant, the next card is the best remaining deal from another shop, and no merchant contributes more than 30 of the 100. Categories are a fixed list. A feed category that is really the product name is ignored and the product is classified from its name, brand and shop. Product URLs are `/deals/{merchant}/{name}--{id}`. Older `/deals/{slug}?id=` links redirect there. `/kategorier` lists the categories those deals fall into.
 
 Without price history, Deal Score can just clear the publish line of 65 when the shop's own before-price is about 33% above the current price. A before-price more than 8× the current price is ignored, so a broken feed price cannot publish a deal by itself. When `DATABASE_URL` is set, `/deals` and product pages recompute the score from stored observations and fall back to the before-price if the database is down. The cron at 03:00 UTC (`/api/cron/ingest-prices`) stores up to 400 in-stock offers per run, refreshing tracked products first. A separate cron at 07:00 UTC on Thursdays (`/api/cron/newsletter`) sends Ukens beste deals to confirmed subscribers. That is 08:00 in Oslo in winter and 09:00 in summer, because Vercel cron uses UTC. It does not change the price cron. Each feed is streamed outside Next's fetch cache and keeps at most 2000 products, preferring the steepest before-price gaps. Proshop's feed is about 280MB, so pages and `/sitemap.xml` never download feeds: they read a catalog snapshot written at build time and refreshed by the daily cron (`catalog_snapshots`). The deals list is still capped at 30 from one shop and never more than two of that shop in a row.
 
-Shop buttons go through `/api/out`, which records a click when the database is available and redirects only to a Partner-ads `klikbanner.php` URL (or a host in `AFFILIATE_REDIRECT_HOSTS`). The link `uid` is `{PARTNER_ADS_UID_PREFIX}-{merchant}-{productId}`.
+Shop buttons go through `/api/out`, which records a click when the database is available and redirects only to a Partner-ads `klikbanner.php` URL, a Daisycon `/c/` click on an approved host, or a host in `AFFILIATE_REDIRECT_HOSTS`. The link `uid` is `{PARTNER_ADS_UID_PREFIX}-{merchant}-{productId}`. On Daisycon that value fills the empty `ws` sub-id and the rest of the tracking URL is left as the feed sent it. `DAISYCON_FEED_TOKEN` is optional until Daisycon requires a feed token on 1 March 2027.
 
 Vercel Web Analytics is mounted in the root layout. Enable it in the Vercel project. It does not need an environment variable.
 
@@ -51,6 +51,7 @@ Copy `.env.example`. Set these in Vercel before relying on the corresponding fea
 | `ADMIN_USER` | Basic-auth user. Defaults to `admin`. |
 | `PARTNER_ADS_UID_PREFIX` | Optional. Defaults to `dealradar`. |
 | `AFFILIATE_REDIRECT_HOSTS` | Optional extra redirect hosts for a future network such as Adtraction. |
+| `DAISYCON_FEED_TOKEN` | Optional until 1 March 2027, when Daisycon requires a feed token. |
 | `PARTNER_ADS_FEED_URL` and `*_FEED_URL` | Optional overrides. The registry already has the approved feed URLs. |
 | `ADTRACTION_API_TOKEN` | Unused until an Adtraction feed is added. |
 

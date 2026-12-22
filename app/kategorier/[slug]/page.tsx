@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation';
 import DealStyles from '../../deals/deal-styles';
 import { NewsletterSignup } from '../../components/newsletter-signup';
 import { SiteFooter } from '../../components/site-footer';
-import { SiteHeader } from '../../components/site-header';
+import { SiteHeaderSlot } from '../../components/site-header-slot';
 import { DealExplorer } from '../../components/deal-explorer';
 import { getPublishedCatalog } from '../../../src/lib/published-catalog';
 import { Breadcrumbs } from '../../components/breadcrumbs';
@@ -51,7 +51,7 @@ export default async function CategoryPage({ params }: { params: Promise<{ slug:
       <DealStyles />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(itemListJsonLd(copy.title, listing.deals)) }} />
       <main className="deals-page">
-        <SiteHeader />
+        <SiteHeaderSlot />
         <section className="deal-list-wrap">
           <Breadcrumbs items={[{ name: 'DealRadar', path: '/' }, { name: 'Kategorier', path: '/kategorier' }, { name, path: categoryPath(name) }]} />
           <div className="deal-list-head">
