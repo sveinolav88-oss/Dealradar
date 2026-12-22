@@ -1,6 +1,7 @@
 import { permanentRedirect } from 'next/navigation';
 import DealStyles from '../deal-styles';
 import { DealCard } from '../deal-card';
+import { NewsletterSignup } from '../../components/newsletter-signup';
 import { SiteFooter } from '../../components/site-footer';
 import { SiteHeaderSlot } from '../../components/site-header-slot';
 import { getPublishedCatalog } from '../../../src/lib/published-catalog';
@@ -28,6 +29,7 @@ export default async function LegacyDealRedirect({
     <section className="deal-list-wrap"><div className="deal-list-head"><div><span className="section-kicker">{storeDeals[0].merchant}</span><h1>Tilbud hos {storeDeals[0].merchant}</h1></div></div>
       <div className="deal-grid">{storeDeals.map((item) => <DealCard deal={item} key={`${item.merchant}-${item.id}`} />)}</div>
     </section>
+    <NewsletterSignup />
     <SiteFooter />
   </main></>;
 }

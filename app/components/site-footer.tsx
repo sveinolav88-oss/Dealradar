@@ -1,10 +1,12 @@
 import Link from 'next/link'
 import { campaignPath, campaigns } from '../../src/lib/campaigns'
 import { topicLandings } from '../../src/lib/landings'
+import { NewsletterSignup } from './newsletter-signup'
 
 export function SiteFooter() {
   return (
     <footer className="site-footer">
+      <NewsletterSignup variant="footer" />
       <div>
         <strong>DealRadar</strong>
         <p>Et uavhengig norsk prosjekt. Tilbud vurdert med prisdata. Annonselenker er merket.</p>
