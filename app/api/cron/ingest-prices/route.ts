@@ -1,12 +1,11 @@
 import { NextResponse } from 'next/server'
-import { getAllPartnerDeals } from '../../../../src/lib/all-partner-deals'
+import { ingestPricesForCron } from '../../../../src/lib/cron-ingest'
 import { pingIndexNow } from '../../../../src/lib/indexnow'
-import { databaseConfigured, persistDealSnapshot, saveCatalogSnapshot } from '../../../../src/lib/persistence'
-import { toPublishedCatalog } from '../../../../src/lib/published-catalog'
+import { databaseConfigured } from '../../../../src/lib/persistence'
 import { indexableUrls } from '../../../../src/lib/seo'
 
 export const dynamic = 'force-dynamic'
-export const maxDuration = 60
+export const maxDuration = 300
 
 function authorized(request: Request) {
   const secret = process.env.CRON_SECRET
@@ -24,17 +23,10 @@ export async function GET(request: Request) {
   }
 
   try {
-    const result = await getAllPartnerDeals({
-      fresh: true,
-      concurrency: 8,
-      retryFailed: true,
-      timeoutMs: 50_000,
-    })
-    const snapshot = await persistDealSnapshot(result.candidates)
-    const { catalog, ...catalogSnapshot } = await saveCatalogSnapshot(toPublishedCatalog(result))
+    const ingested = await ingestPricesForCron()
     let indexNow: { ok: boolean; submitted?: number; status?: number; error?: string } = { ok: false }
     try {
-      indexNow = await pingIndexNow(indexableUrls(result.catalog))
+      indexNow = await pingIndexNow(indexableUrls(ingested.result.catalog))
     } catch (error) {
       indexNow = { ok: false, error: error instanceof Error ? error.message : 'IndexNow failed' }
     }
@@ -42,14 +34,18 @@ export async function GET(request: Request) {
     return NextResponse.json({
       ok: true,
       generatedAt: new Date().toISOString(),
-      feeds: result.successfulFeeds,
-      feedErrors: result.errors,
-      priceHistory: result.priceHistory,
-      publishable: catalog.publishableCount,
-      dealsConsidered: result.candidates.length,
-      catalogSnapshot,
+      feeds: ingested.result.successfulFeeds,
+      feedErrors: ingested.result.errors,
+      priceHistory: ingested.result.priceHistory,
+      publishable: ingested.catalog.publishableCount,
+      dealsConsidered: ingested.result.candidates.length,
+      catalogSnapshot: ingested.catalogSnapshot,
       indexNow,
-      ...snapshot,
+      feedFetchMs: ingested.feedFetchMs,
+      snapshotSaveMs: ingested.snapshotSaveMs,
+      pricePersistenceMs: ingested.pricePersistenceMs,
+      dealsPersisted: ingested.dealsPersisted,
+      ...ingested.priceHistory,
     })
   } catch (error) {
     return NextResponse.json({
