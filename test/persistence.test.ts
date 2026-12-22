@@ -4,6 +4,7 @@ import { closePool, getPool } from '../src/lib/db'
 import { externalProductId } from '../src/lib/ingestion'
 import { loadPriceHistory, loadTrackedExternalIds } from '../src/lib/price-history'
 import { persistDealSnapshot } from '../src/lib/persistence'
+import type { FeedProduct } from '../src/lib/feed-adapter'
 import { scorePartnerProduct } from '../src/lib/score-product'
 
 const merchant = 'Persistence Test'
@@ -79,6 +80,85 @@ test('cron snapshot can be read back as price history', { skip: !process.env.DAT
       await db.query(`delete from offers where store_id in (select id from stores where name = $1)`, [merchant])
       await db.query(`delete from products where external_id = $1`, [externalProductId(merchant, productId)])
       await db.query(`delete from stores where name = $1`, [merchant])
+    }
+    await closePool()
+  }
+})
+
+test('batched persistence stores hundreds of offers and reuses products that share an EAN', { skip: !process.env.DATABASE_URL }, async () => {
+  if (process.env.DATABASE_URL?.includes('127.0.0.1') || process.env.DATABASE_URL?.includes('localhost')) {
+    process.env.DATABASE_SSL = 'false'
+  }
+
+  const batchMerchant = 'Persistence Batch'
+  const otherMerchant = 'Persistence Batch Other'
+  const ean = '7038010000999'
+  const deals: FeedProduct[] = Array.from({ length: 260 }, (_, index) => ({
+    id: `batch-${index}`,
+    name: `Batch ${index}`,
+    merchant: batchMerchant,
+    category: 'Test',
+    currentPrice: 50 + index,
+    referencePrice: 120,
+    productUrl: `https://shop.example/batch-${index}`,
+    affiliateUrl,
+    inStock: true,
+    ean: index === 0 ? ean : null,
+  }))
+  deals.push({
+    id: 'shared-ean',
+    name: 'Shared EAN jacket',
+    merchant: otherMerchant,
+    category: 'Test',
+    currentPrice: 45,
+    referencePrice: 120,
+    productUrl: 'https://shop.example/shared',
+    affiliateUrl,
+    inStock: true,
+    ean,
+  })
+  deals.push({
+    id: 'skipped',
+    name: 'Skipped',
+    merchant: batchMerchant,
+    category: 'Test',
+    currentPrice: 10,
+    productUrl: 'https://shop.example/skipped',
+    affiliateUrl: 'http://insecure.example/deal',
+    inStock: true,
+  })
+
+  try {
+    const started = Date.now()
+    const snapshot = await persistDealSnapshot(deals)
+    const elapsed = Date.now() - started
+    assert.equal(snapshot.configured, true)
+    assert.equal(snapshot.observed, 261)
+    assert.equal(snapshot.skipped, 1)
+    assert.ok(elapsed < 10_000, `batched persistence took ${elapsed}ms`)
+
+    const db = getPool()
+    assert.ok(db)
+    const counts = await db.query<{ offers: string; observations: string; scores: string; products: string }>(
+      `select
+         (select count(*) from offers o join stores s on s.id = o.store_id where s.name in ($1, $2)) as offers,
+         (select count(*) from price_observations p join stores s on s.id = p.store_id where s.name in ($1, $2)) as observations,
+         (select count(*) from deal_scores ds join offers o on o.id = ds.offer_id join stores s on s.id = o.store_id where s.name in ($1, $2)) as scores,
+         (select count(*) from products where ean = $3) as products`,
+      [batchMerchant, otherMerchant, ean],
+    )
+    assert.equal(Number(counts.rows[0].offers), 261)
+    assert.equal(Number(counts.rows[0].observations), 261)
+    assert.equal(Number(counts.rows[0].scores), 261)
+    assert.equal(Number(counts.rows[0].products), 1)
+  } finally {
+    const db = getPool()
+    if (db) {
+      await db.query(`delete from deal_scores where offer_id in (select o.id from offers o join stores s on s.id = o.store_id where s.name in ($1, $2))`, [batchMerchant, otherMerchant])
+      await db.query(`delete from price_observations where store_id in (select id from stores where name in ($1, $2))`, [batchMerchant, otherMerchant])
+      await db.query(`delete from offers where store_id in (select id from stores where name in ($1, $2))`, [batchMerchant, otherMerchant])
+      await db.query(`delete from products where external_id like $1 or external_id like $2 or ean = $3`, [`${batchMerchant}:%`, `${otherMerchant}:%`, ean])
+      await db.query(`delete from stores where name in ($1, $2)`, [batchMerchant, otherMerchant])
     }
     await closePool()
   }
