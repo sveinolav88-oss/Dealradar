@@ -57,7 +57,7 @@ export function DealView({ deal, related }: { deal: DealViewDeal; related: DealV
     <SiteHeaderSlot />
     <div className="detail-wrap">
       <div className={deal.imageUrl?.startsWith('https://') ? 'detail-art has-image' : 'detail-art'}>
-        {deal.imageUrl?.startsWith('https://') ? <Image src={deal.imageUrl} alt={deal.name} fill sizes="(max-width: 900px) 100vw, 430px" style={{ objectFit: 'contain' }} /> : <b>◉</b>}
+        {deal.imageUrl?.startsWith('https://') ? <Image src={deal.imageUrl} alt={deal.name} fill unoptimized sizes="(max-width: 900px) 92vw, 480px" style={{ objectFit: 'contain' }} /> : <b>◉</b>}
         <span>{deal.category}</span>
       </div>
       <article className="detail-content">
