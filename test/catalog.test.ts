@@ -354,6 +354,78 @@ test('size and color variants collapse to one deal', () => {
   assert.equal(baseProductName('Aeonian LYNGEN T-shirt - Sort - M'), 'aeonian lyngen t shirt')
 })
 
+test('size and colour variants of the same dog jacket collapse to one deal', () => {
+  const jackets = [
+    'DGS Aspen Dog Jacket Hundedekken Vinterdekken - 20 cm - blå',
+    'DGS Aspen Dog Jacket Hundedekken Vinterdekken - 20 cm - Svart X',
+    'DGS Aspen Dog Jacket Hundedekken Vinterdekken - 65 cm - blå',
+    'DGS Aspen Dog Jacket Hundedekken Vinterdekken - 55cm - Svart X',
+    'DGS Aspen Dog Jacket Hundedekken Vinterdekken - 50 cm - Svart X',
+  ].map((name, index) => ({
+    id: `aspen-${index}`,
+    merchant: 'Dog Gone Smart',
+    name,
+    currentPrice: 120 + index * 10,
+    referencePrice: 699,
+    imageUrl: `https://cdn.example/aspen-${index}.jpg`,
+    productUrl: 'https://dgspetproducts.no/shop/dog-gone-smart-hundedekken-aspen/',
+    score: { score: 72 - index },
+  }))
+  const grouped = groupVariants(jackets)
+  assert.equal(grouped.length, 1)
+  assert.equal(grouped[0]?.variantCount, 5)
+  assert.equal(grouped[0]?.id, 'aspen-0')
+  assert.equal(
+    baseProductName('DGS Aspen Dog Jacket Hundedekken Vinterdekken - 20 cm - Svart X'),
+    baseProductName('DGS Aspen Dog Jacket Hundedekken Vinterdekken - 65 cm - blå'),
+  )
+})
+
+test('colour-only pillow variants collapse to one deal', () => {
+  const grouped = groupVariants([
+    {
+      id: 'pute-kobber',
+      merchant: 'HOME-TEX',
+      name: 'Pyntepute - 45x45 cm - fuskepels - kobber',
+      currentPrice: 80,
+      referencePrice: 200,
+      score: { score: 65 },
+    },
+    {
+      id: 'pute-vinrod',
+      merchant: 'HOME-TEX',
+      name: 'Pyntepute - 45x45 cm - fuskepels - vinrød',
+      currentPrice: 80,
+      referencePrice: 200,
+      score: { score: 64 },
+    },
+  ])
+  assert.equal(grouped.length, 1)
+  assert.equal(grouped[0]?.id, 'pute-kobber')
+})
+
+test('different products keep separate cards even when the titles look similar', () => {
+  const grouped = groupVariants([
+    {
+      id: 'bok-1',
+      merchant: 'Familiebutikken',
+      name: 'Drømmen Om Paradis',
+      currentPrice: 50,
+      referencePrice: 399,
+      score: { score: 65 },
+    },
+    {
+      id: 'bok-2',
+      merchant: 'Familiebutikken',
+      name: 'Los Peregrinos',
+      currentPrice: 50,
+      referencePrice: 399,
+      score: { score: 65 },
+    },
+  ])
+  assert.equal(grouped.length, 2)
+})
+
 test('the default list does not let one merchant take every slot', () => {
   const deals = [
     ...Array.from({ length: 80 }, (_, index) => ({ id: `a${index}`, merchant: 'AktivVinter.no', score: 65 })),

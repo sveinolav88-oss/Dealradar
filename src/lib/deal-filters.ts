@@ -6,6 +6,7 @@ import {
   type ListingQuery,
 } from './listing-query'
 import { publicReasons } from './score-copy'
+import { rotateDailyDeals } from './daily-rank'
 import { selectDiverseDeals } from './ranking'
 import { foldText, isSubcategoryFor, OTHER_SUBCATEGORY, subcategoryLabels, subcategoryOf } from './subcategories'
 
@@ -99,7 +100,7 @@ export function toListingCard(deal: CatalogItem): ListingCard {
 export function buildListing(
   deals: CatalogItem[],
   query: ListingQuery = DEFAULT_LISTING_QUERY,
-  context: { fixedCategory?: string | null; diverseLimit?: number | null; page?: number; pageSize?: number } = {},
+  context: { fixedCategory?: string | null; diverseLimit?: number | null; page?: number; pageSize?: number; now?: Date } = {},
 ): ListingResult {
   const fixedCategory = isCatalogCategory(context.fixedCategory ?? '') ? context.fixedCategory as CatalogCategory : null
   const scopedQuery = fixedCategory ? { ...query, category: null } : query
@@ -109,7 +110,9 @@ export function buildListing(
   const diversify = isDefaultListing(scopedQuery) && context.diverseLimit != null
   let ordered = matchedDeals
   if (!diversify) ordered = sortDeals(matchedDeals, scopedQuery.sort)
-  if (diversify) ordered = selectDiverseDeals(matchedDeals, context.diverseLimit ?? matchedDeals.length)
+  if (diversify) {
+    ordered = selectDiverseDeals(rotateDailyDeals(matchedDeals, context.now), context.diverseLimit ?? matchedDeals.length)
+  }
 
   const pageSize = context.pageSize ?? LISTING_PAGE_SIZE
   const page = diversify ? 1 : clampPage(context.page)

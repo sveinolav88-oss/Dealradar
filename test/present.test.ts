@@ -38,6 +38,15 @@ test('the same barcode in two shops becomes the cheaper card', () => {
   assert.equal(grouped.find((deal) => deal.id === 'c')?.shopCount, 1)
 })
 
+test('the same title in two shops becomes one card even when one barcode is missing', () => {
+  const grouped = groupAcrossShops([
+    product({ id: 'a', name: 'Furmaster Ullskrape røytekarde - 6,5cm', merchant: 'Sportshund', ean: '4016598566640', brand: 'Karlie Flamingo', currentPrice: 69 }),
+    product({ id: 'b', name: 'Furmaster Ullskrape røytekarde - 6,5cm', merchant: 'Tropehagen.no', ean: null, brand: null, currentPrice: 69 }),
+  ])
+  assert.equal(grouped.length, 1)
+  assert.equal(grouped[0]?.shopCount, 2)
+})
+
 test('different products that share a bad or mismatched barcode stay apart', () => {
   const grouped = groupAcrossShops([
     product({ id: 'jacket', name: 'Helly Hansen Verglas jakke', merchant: 'AktivVinter.no' }),
