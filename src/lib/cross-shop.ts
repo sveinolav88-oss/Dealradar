@@ -8,40 +8,61 @@ export type CrossShopProduct = VariantProduct & {
 }
 
 /**
- * Same product in several shops becomes one card only when a checksum-valid
- * barcode and the names agree. Same shop is left to the variant grouper.
- * A weak or mismatched name stays as its own card.
+ * Same product in several shops becomes one card when a checksum-valid
+ * barcode and the names agree, or when the normalised title stem is the same.
+ * Same shop is left to the variant grouper.
  */
 export function groupAcrossShops<T extends CrossShopProduct>(products: T[]): Array<T & { shopCount: number }> {
-  const tagged: Array<T & { shopCount: number; sourceIndex: number }> = []
-  const byEan = new Map<string, { product: T; index: number }[]>()
-
-  products.forEach((product, index) => {
-    if (!product.ean || !isReliableGtin(product.ean)) {
-      tagged.push({ ...product, shopCount: 1, sourceIndex: index })
-      return
-    }
-    const list = byEan.get(product.ean) ?? []
-    list.push({ product, index })
-    byEan.set(product.ean, list)
-  })
-
-  for (const items of byEan.values()) {
-    for (const members of cluster(items.map((item) => item.product))) {
-      const winner = [...members].sort(compareOffers)[0]
-      const sourceIndex = items.find((item) => item.product === winner)?.index ?? 0
-      const shops = new Set(members.map((item) => fold(item.merchant)))
-      tagged.push({ ...winner, shopCount: shops.size, sourceIndex })
-    }
+  const parent = products.map((_, index) => index)
+  const find = (index: number): number => {
+    let root = index
+    while (parent[root] !== root) root = parent[root]
+    parent[index] = root
+    return root
+  }
+  const union = (left: number, right: number) => {
+    const leftRoot = find(left)
+    const rightRoot = find(right)
+    if (leftRoot !== rightRoot) parent[rightRoot] = leftRoot
   }
 
-  return tagged
+  const byEan = new Map<string, number[]>()
+  const byStem = new Map<string, number[]>()
+  products.forEach((product, index) => {
+    if (product.ean && isReliableGtin(product.ean)) {
+      const list = byEan.get(product.ean) ?? []
+      list.push(index)
+      byEan.set(product.ean, list)
+    }
+    const stem = baseProductName(product.name)
+    if (stem.length >= 12) {
+      const list = byStem.get(stem) ?? []
+      list.push(index)
+      byStem.set(stem, list)
+    }
+  })
+
+  for (const indexes of byEan.values()) mergeCluster(products, indexes, union, true)
+  for (const indexes of byStem.values()) mergeCluster(products, indexes, union, false)
+
+  const groups = new Map<number, number[]>()
+  products.forEach((_, index) => {
+    const root = find(index)
+    const members = groups.get(root) ?? []
+    members.push(index)
+    groups.set(root, members)
+  })
+
+  return [...groups.values()].map((indexes) => {
+    const members = indexes.map((index) => products[index])
+    const winner = [...members].sort(compareOffers)[0]
+    const shops = new Set(members.map((item) => fold(item.merchant)))
+    const variantCount = members.reduce((sum, member) => sum + (member.variantCount && member.variantCount > 0 ? member.variantCount : 1), 0)
+    const sourceIndex = Math.min(...indexes)
+    return { product: { ...winner, shopCount: shops.size, variantCount }, sourceIndex }
+  })
     .sort((left, right) => left.sourceIndex - right.sourceIndex)
-    .map((item) => {
-      const product: T & { shopCount: number; sourceIndex?: number } = { ...item }
-      delete product.sourceIndex
-      return product as T & { shopCount: number }
-    })
+    .map((entry) => entry.product)
 }
 
 export function isReliableGtin(value: string) {
@@ -63,29 +84,27 @@ export function productNamesAgree(left: string, right: string) {
   return shared >= 2 && shared / union >= 0.75
 }
 
-function cluster<T extends CrossShopProduct>(items: T[]) {
-  const used = new Set<number>()
-  const groups: T[][] = []
-  for (let index = 0; index < items.length; index += 1) {
-    if (used.has(index)) continue
-    const group = [items[index]]
-    used.add(index)
-    for (let other = index + 1; other < items.length; other += 1) {
-      if (used.has(other)) continue
-      if (group.every((member) => canPair(member, items[other]))) {
-        group.push(items[other])
-        used.add(other)
-      }
+function mergeCluster<T extends CrossShopProduct>(
+  products: T[],
+  indexes: number[],
+  union: (left: number, right: number) => void,
+  requireNameAgree: boolean,
+) {
+  for (let left = 0; left < indexes.length; left += 1) {
+    for (let right = left + 1; right < indexes.length; right += 1) {
+      const a = products[indexes[left]]
+      const b = products[indexes[right]]
+      if (canPair(a, b, requireNameAgree)) union(indexes[left], indexes[right])
     }
-    groups.push(group)
   }
-  return groups
 }
 
-function canPair(left: CrossShopProduct, right: CrossShopProduct) {
+function canPair(left: CrossShopProduct, right: CrossShopProduct, requireNameAgree: boolean) {
   if (fold(left.merchant) === fold(right.merchant)) return false
   if (!brandsAgree(left.brand, right.brand)) return false
-  return productNamesAgree(left.name, right.name)
+  if (requireNameAgree) return productNamesAgree(left.name, right.name)
+  const stem = baseProductName(left.name)
+  return stem.length >= 12 && stem === baseProductName(right.name)
 }
 
 function brandsAgree(left?: string | null, right?: string | null) {

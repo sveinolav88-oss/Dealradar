@@ -1,5 +1,7 @@
 import type { Metadata } from 'next'
 import { OfferListing } from '../components/offer-listing'
+import { rotateDailyDeals } from '../../src/lib/daily-rank'
+import { prepareCatalog } from '../../src/lib/present-deals'
 import { getPublishedCatalog } from '../../src/lib/published-catalog'
 
 export const metadata: Metadata = {
@@ -18,7 +20,7 @@ export const revalidate = 300
 
 export default async function BestTodayPage() {
   const result = await getPublishedCatalog()
-  const deals = result.catalog.slice(0, 10)
+  const deals = rotateDailyDeals(prepareCatalog(result.catalog)).slice(0, 10)
   return (
     <OfferListing
       eyebrow="I DAG"

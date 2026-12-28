@@ -1,4 +1,5 @@
 import type { CrossShopProduct } from './cross-shop'
+import { rotateDailyDeals } from './daily-rank'
 import { prepareCatalog } from './present-deals'
 import { selectDiverseDeals } from './ranking'
 
@@ -35,5 +36,5 @@ export function selectWeeklyDeals<T extends WeeklyProduct>(products: T[], now = 
   if (moved.length > 0) {
     return { deals: selectDiverseDeals(moved, 24), basis: 'week' as const }
   }
-  return { deals: selectDiverseDeals(catalog, 12), basis: 'current' as const }
+  return { deals: selectDiverseDeals(rotateDailyDeals(catalog, new Date(now)), 12), basis: 'current' as const }
 }

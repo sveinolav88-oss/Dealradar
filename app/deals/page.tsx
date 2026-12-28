@@ -7,6 +7,7 @@ import { SiteHeaderSlot } from '../components/site-header-slot';
 import { SiteFooter } from '../components/site-footer';
 import { getPublishedCatalog } from '../../src/lib/published-catalog';
 import { categoriesWithDeals } from '../../src/lib/category-copy';
+import { rotateDailyDeals } from '../../src/lib/daily-rank';
 import { prepareCatalog } from '../../src/lib/present-deals';
 import { selectDiverseDeals } from '../../src/lib/ranking';
 import { itemListJsonLd } from '../../src/lib/seo';
@@ -47,9 +48,9 @@ export default async function DealsPage({ searchParams }: { searchParams: Promis
         const bd = b.referencePrice ? 1 - b.currentPrice / b.referencePrice : 0;
         return bd - ad;
       })
-      : query
+      : query || category
         ? filtered
-        : selectDiverseDeals(filtered);
+        : selectDiverseDeals(rotateDailyDeals(filtered));
   const publishable = ranked.slice(0, 100);
   const matchCount = pool.filter(matches).length;
   const categoryOptions = categoriesWithDeals(collapsed);
