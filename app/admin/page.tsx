@@ -73,7 +73,7 @@ export default async function AdminPage() {
             ['Uten historikk', 'Bare tydelige førpris-fall'],
           ]} />
         </section>
-        <p style={{ margin: '28px 0 0', color: '#91a7a0', fontSize: 13 }}>Tradedoubler site ID: {TRADEDOUBLER_SITE_ID}</p>
+        <p style={{ margin: '28px 0 0', color: '#91a7a0', fontSize: 13 }}>{`Tradedoubler site ID: ${TRADEDOUBLER_SITE_ID}`}</p>
       </div>
     </main>
   )

@@ -31,7 +31,7 @@ export default async function NewsletterPreview() {
         <div style={{ background: '#eef6f3', borderRadius: 20, padding: 16 }}>
           <div style={{ background: '#ffffff', borderRadius: 20, padding: '28px 22px', fontFamily: 'Arial, Helvetica, sans-serif' }} dangerouslySetInnerHTML={{ __html: rendered.inner }} />
         </div>
-        <p style={{ margin: '28px 0 0', color: '#91a7a0', fontSize: 13 }}>Tradedoubler site ID: {TRADEDOUBLER_SITE_ID}</p>
+        <p style={{ margin: '28px 0 0', color: '#91a7a0', fontSize: 13 }}>{`Tradedoubler site ID: ${TRADEDOUBLER_SITE_ID}`}</p>
       </div>
     </main>
   )

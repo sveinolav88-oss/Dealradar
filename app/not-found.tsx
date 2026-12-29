@@ -15,7 +15,7 @@ export default function NotFound() {
           <Link href="/kategorier">Kategorier</Link>
           <Link href="/">Forsiden</Link>
         </div>
-        <p className="tradedoubler-id">Tradedoubler site ID: {TRADEDOUBLER_SITE_ID}</p>
+        <p className="tradedoubler-id">{`Tradedoubler site ID: ${TRADEDOUBLER_SITE_ID}`}</p>
       </div>
     </main>
   )

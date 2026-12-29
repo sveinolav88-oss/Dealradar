@@ -17,7 +17,7 @@ export default function GlobalError({ error, reset }: { error: Error & { digest?
             <Link href="/deals">Se deals</Link>
             <Link href="/kategorier">Kategorier</Link>
           </p>
-          <p>Tradedoubler site ID: {TRADEDOUBLER_SITE_ID}</p>
+          <p>{`Tradedoubler site ID: ${TRADEDOUBLER_SITE_ID}`}</p>
         </main>
       </body>
     </html>

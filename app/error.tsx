@@ -22,7 +22,7 @@ export default function Error({ error, reset }: { error: Error & { digest?: stri
           <Link href="/deals">Se deals</Link>
           <Link href="/kategorier">Kategorier</Link>
         </div>
-        <p className="tradedoubler-id">Tradedoubler site ID: {TRADEDOUBLER_SITE_ID}</p>
+        <p className="tradedoubler-id">{`Tradedoubler site ID: ${TRADEDOUBLER_SITE_ID}`}</p>
       </div>
     </main>
   )

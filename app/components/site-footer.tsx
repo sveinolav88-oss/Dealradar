@@ -27,7 +27,7 @@ export function SiteFooter() {
         <Link href="/informasjonskapsler">Informasjonskapsler</Link>
         <Link href="/affiliate">Om annonselenker</Link>
       </nav>
-      <p className="tradedoubler-id">Tradedoubler site ID: {TRADEDOUBLER_SITE_ID}</p>
+      <p className="tradedoubler-id">{`Tradedoubler site ID: ${TRADEDOUBLER_SITE_ID}`}</p>
     </footer>
   )
 }
