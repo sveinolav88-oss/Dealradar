@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { getPublishedCatalog } from '../../../src/lib/published-catalog'
 import { PREVIEW_UNSUBSCRIBE_TOKEN, renderDigest, selectDigestDeals } from '../../../src/lib/newsletter-mail'
 import { resendConfigured } from '../../../src/lib/resend'
+import { TRADEDOUBLER_SITE_ID } from '../../../src/lib/site'
 
 export const metadata: Metadata = {
   title: 'Forhåndsvisning av ukens e-post',
@@ -30,6 +31,7 @@ export default async function NewsletterPreview() {
         <div style={{ background: '#eef6f3', borderRadius: 20, padding: 16 }}>
           <div style={{ background: '#ffffff', borderRadius: 20, padding: '28px 22px', fontFamily: 'Arial, Helvetica, sans-serif' }} dangerouslySetInnerHTML={{ __html: rendered.inner }} />
         </div>
+        <p style={{ margin: '28px 0 0', color: '#91a7a0', fontSize: 13 }}>Tradedoubler site ID: {TRADEDOUBLER_SITE_ID}</p>
       </div>
     </main>
   )

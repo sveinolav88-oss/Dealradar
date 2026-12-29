@@ -24,7 +24,7 @@ export default function Personvern() {
       <h2>Klikk til butikken</h2>
       <p>Når du går videre til en butikk, går klikket først via DealRadar og deretter til partnerens sporingslenke. Vi kan lagre tidspunkt, butikk, produkt-id, partnerens uid og referer, slik at trafikken kan dokumenteres overfor affiliate-nettverk. Vi lagrer ikke navn eller e-post for dette. Partneren kan sette egne informasjonskapsler etter at du har forlatt DealRadar.</p>
       <h2>Informasjonskapsler</h2>
-      <p>Selve nettstedet bruker ikke egne sporingskapsler. Partnere kan gjøre det etter at du klikker deg videre.</p>
+      <p>Selve nettstedet bruker ikke egne sporingskapsler, og det lagrer heller ikke noe i localStorage eller sessionStorage. Vercel Web Analytics er satt opp uten reklameinformasjonskapsler. Partnere kan sette egne kapsler etter at du klikker deg videre via Partner-ads eller Daisycon. Mer om dette står på siden <Link href="/informasjonskapsler">Informasjonskapsler (cookies)</Link>.</p>
       <h2>Kontakt</h2>
       <p>Spørsmål om personvern kan sendes til <a href="mailto:hei@dealradar.no">hei@dealradar.no</a>. Se også <Link href="/kontakt">kontaktsiden</Link>.</p>
     </ContentPage>

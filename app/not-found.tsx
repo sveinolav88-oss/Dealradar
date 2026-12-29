@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { TRADEDOUBLER_SITE_ID } from '../src/lib/site'
 import { SiteHeaderSlot } from './components/site-header-slot'
 
 export default function NotFound() {
@@ -14,6 +15,7 @@ export default function NotFound() {
           <Link href="/kategorier">Kategorier</Link>
           <Link href="/">Forsiden</Link>
         </div>
+        <p className="tradedoubler-id">Tradedoubler site ID: {TRADEDOUBLER_SITE_ID}</p>
       </div>
     </main>
   )

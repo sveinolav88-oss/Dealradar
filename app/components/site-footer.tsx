@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { campaignPath, campaigns } from '../../src/lib/campaigns'
 import { topicLandings } from '../../src/lib/landings'
+import { TRADEDOUBLER_SITE_ID } from '../../src/lib/site'
 import { NewsletterSignup } from './newsletter-signup'
 
 export function SiteFooter() {
@@ -23,8 +24,10 @@ export function SiteFooter() {
         <Link href="/om-oss">Om oss</Link>
         <Link href="/kontakt">Kontakt</Link>
         <Link href="/personvern">Personvern</Link>
+        <Link href="/informasjonskapsler">Informasjonskapsler</Link>
         <Link href="/affiliate">Om annonselenker</Link>
       </nav>
+      <p className="tradedoubler-id">Tradedoubler site ID: {TRADEDOUBLER_SITE_ID}</p>
     </footer>
   )
 }
