@@ -40,6 +40,8 @@ test('sitemap includes home, lists, indexable landings and each deal', () => {
   assert.ok(urls.includes('https://www.dealradar.no/butikker/aktivvinter-no'))
   assert.ok(urls.includes('https://www.dealradar.no/om-oss'))
   assert.ok(urls.includes('https://www.dealradar.no/kontakt'))
+  assert.ok(urls.includes('https://www.dealradar.no/personvern'))
+  assert.ok(urls.includes('https://www.dealradar.no/informasjonskapsler'))
   assert.ok(urls.includes('https://www.dealradar.no/tilbud/vinterjakker'))
   assert.equal(urls.some((url) => url.includes('/tilbud/hundeutstyr')), false)
   assert.ok(entries.every((entry) => entry.lastModified instanceof Date))

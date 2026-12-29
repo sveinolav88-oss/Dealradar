@@ -2,6 +2,7 @@
 
 import Link from 'next/link'
 import { useEffect } from 'react'
+import { TRADEDOUBLER_SITE_ID } from '../src/lib/site'
 import { SiteHeader } from './components/site-header'
 
 export default function Error({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
@@ -21,6 +22,7 @@ export default function Error({ error, reset }: { error: Error & { digest?: stri
           <Link href="/deals">Se deals</Link>
           <Link href="/kategorier">Kategorier</Link>
         </div>
+        <p className="tradedoubler-id">{`Tradedoubler site ID: ${TRADEDOUBLER_SITE_ID}`}</p>
       </div>
     </main>
   )

@@ -22,6 +22,7 @@ const STATIC_PATHS: { path: string; changeFrequency: MetadataRoute.Sitemap[numbe
   { path: '/om-oss', changeFrequency: 'yearly', priority: 0.3 },
   { path: '/kontakt', changeFrequency: 'yearly', priority: 0.3 },
   { path: '/personvern', changeFrequency: 'yearly', priority: 0.2 },
+  { path: '/informasjonskapsler', changeFrequency: 'yearly', priority: 0.2 },
   { path: '/affiliate', changeFrequency: 'yearly', priority: 0.2 },
 ]
 

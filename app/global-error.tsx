@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import { TRADEDOUBLER_SITE_ID } from '../src/lib/site'
 
 export default function GlobalError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
   console.error('DealRadar global error', error.digest ?? error.name)
@@ -16,6 +17,7 @@ export default function GlobalError({ error, reset }: { error: Error & { digest?
             <Link href="/deals">Se deals</Link>
             <Link href="/kategorier">Kategorier</Link>
           </p>
+          <p>{`Tradedoubler site ID: ${TRADEDOUBLER_SITE_ID}`}</p>
         </main>
       </body>
     </html>

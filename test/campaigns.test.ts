@@ -25,6 +25,7 @@ const RESERVED = new Set([
   'kontakt',
   'om-oss',
   'personvern',
+  'informasjonskapsler',
   'affiliate',
   'tilbud',
   'ukens-beste',
