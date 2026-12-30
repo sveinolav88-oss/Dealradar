@@ -4,11 +4,15 @@ import { activePartnerPrograms, isProgramEnabled, partnerPrograms } from '../src
 
 test('ByMoller is not fetched unless BYMOLLER_FEED_URL is set', () => {
   const previous = process.env.BYMOLLER_FEED_URL
+  const previousAwin = process.env.AWIN_DATAFEED_API_KEY
+  const previousAwinUrl = process.env.AWIN_DIDRIKSONS_FEED_URL
   delete process.env.BYMOLLER_FEED_URL
+  delete process.env.AWIN_DATAFEED_API_KEY
+  delete process.env.AWIN_DIDRIKSONS_FEED_URL
   try {
     const active = activePartnerPrograms()
     assert.equal(active.some((program) => program.key === 'bymoller'), false)
-    assert.equal(active.length, partnerPrograms.length - 1)
+    assert.equal(active.length, partnerPrograms.filter((program) => program.key !== 'bymoller' && program.network !== 'awin').length)
     assert.equal(partnerPrograms.some((program) => program.key === 'bymoller' && program.enabled === false), true)
 
     process.env.BYMOLLER_FEED_URL = 'https://www.partner-ads.com/no/feed_udlaes.php?partnerid=57447&bannerid=117670&feedid=999'
@@ -16,6 +20,10 @@ test('ByMoller is not fetched unless BYMOLLER_FEED_URL is set', () => {
   } finally {
     if (previous == null) delete process.env.BYMOLLER_FEED_URL
     else process.env.BYMOLLER_FEED_URL = previous
+    if (previousAwin == null) delete process.env.AWIN_DATAFEED_API_KEY
+    else process.env.AWIN_DATAFEED_API_KEY = previousAwin
+    if (previousAwinUrl == null) delete process.env.AWIN_DIDRIKSONS_FEED_URL
+    else process.env.AWIN_DIDRIKSONS_FEED_URL = previousAwinUrl
   }
 })
 
@@ -116,6 +124,16 @@ test('new Partner-ads and Daisycon feeds are on, and already configured shops ar
     ['hometex', ['15499', '1']],
     ['biopeiser', ['15512', '1']],
     ['winestore', ['20111', '1']],
+    ['supernerds', ['17252', '1']],
+    ['barlifedaisycon', ['20130', '1']],
+    ['billigmarkedet', ['17789', '1']],
+    ['aigitime', ['17829', '7']],
+    ['plakatbar', ['17695', '1']],
+    ['kahoy', ['17828', '8']],
+    ['festmagasinet', ['17845', '1']],
+    ['strompe', ['19976', '7']],
+    ['jmband', ['19878', '1']],
+    ['pashminawear', ['20043', '7']],
   ])
   for (const [key, [programId, standardId]] of daisycon) {
     const program = partnerPrograms.find((item) => item.key === key)
@@ -137,4 +155,33 @@ test('new Partner-ads and Daisycon feeds are on, and already configured shops ar
   assert.equal(partnerPrograms.filter((program) => program.key === 'bymoller' && program.enabled === false).length, 1)
   const keys = partnerPrograms.map((program) => program.key)
   assert.equal(new Set(keys).size, keys.length)
+})
+
+test('Didriksons stays off until an Awin data-feed key is configured', () => {
+  const previousKey = process.env.AWIN_DATAFEED_API_KEY
+  const previousUrl = process.env.AWIN_DIDRIKSONS_FEED_URL
+  const previousAlt = process.env.DIDRIKSONS_FEED_URL
+  delete process.env.AWIN_DATAFEED_API_KEY
+  delete process.env.AWIN_DIDRIKSONS_FEED_URL
+  delete process.env.DIDRIKSONS_FEED_URL
+  try {
+    const program = partnerPrograms.find((item) => item.key === 'didriksons')
+    assert.ok(program)
+    assert.equal(program.network, 'awin')
+    assert.equal(program.programId, '127571')
+    assert.equal(program.partnerId, '3203031')
+    assert.equal(isProgramEnabled(program), false)
+    assert.equal(activePartnerPrograms().some((item) => item.key === 'didriksons'), false)
+
+    process.env.AWIN_DATAFEED_API_KEY = 'feed-key'
+    assert.equal(isProgramEnabled(program), true)
+    assert.equal(activePartnerPrograms().some((item) => item.key === 'didriksons'), true)
+  } finally {
+    if (previousKey == null) delete process.env.AWIN_DATAFEED_API_KEY
+    else process.env.AWIN_DATAFEED_API_KEY = previousKey
+    if (previousUrl == null) delete process.env.AWIN_DIDRIKSONS_FEED_URL
+    else process.env.AWIN_DIDRIKSONS_FEED_URL = previousUrl
+    if (previousAlt == null) delete process.env.DIDRIKSONS_FEED_URL
+    else process.env.DIDRIKSONS_FEED_URL = previousAlt
+  }
 })

@@ -23,10 +23,10 @@ export type DaisyconRead = DaisyconParseResult & {
 }
 
 /**
- * Daisycon product feeds (general standard_id=1 and fashion standard_id=7)
- * wrap each row in `<product_info>`. Prices are NOK on the Norwegian programs.
- * Some rows still say EUR; when the program currency is NOK those amounts match
- * the shop's NOK prices and are kept.
+ * Daisycon product feeds (general standard_id=1, fashion standard_id=7, and
+ * home/garden standard_id=8) wrap each row in `<product_info>`. Prices are NOK
+ * on the Norwegian programs. Some rows still say EUR; when the program currency
+ * is NOK those amounts match the shop's NOK prices and are kept.
  */
 export function parseDaisyconXml(xml: string, merchant: string, options?: { assumeNok?: boolean; limit?: number }): DaisyconParseResult {
   const parser = createDaisyconParser(merchant, options)

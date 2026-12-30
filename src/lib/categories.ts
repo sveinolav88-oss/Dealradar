@@ -75,6 +75,17 @@ const MERCHANT_DEFAULTS: Record<string, CatalogCategory> = {
   'home tex': 'Hjem og hage',
   'biopeiser': 'Hjem og hage',
   'wine store': 'Hjem og hage',
+  'supernerds': 'Hobby og leker',
+  'billigmarkedet': 'Hobby og leker',
+  'aigi time': 'Klær og sko',
+  'plakatbar': 'Hjem og hage',
+  'kahoy': 'Hjem og hage',
+  'festmagasinet': 'Hobby og leker',
+  'strompe': 'Klær og sko',
+  'strømpe': 'Klær og sko',
+  'jm band': 'Annet',
+  'pashminawear': 'Klær og sko',
+  'didriksons': 'Klær og sko',
 }
 
 /**
@@ -113,6 +124,8 @@ export function normalizeCatalogCategory(input: {
   if (fold(input.merchant).includes('dogsome')) return fallback ?? 'Dyr'
   // "Home Shirt" would match the Hjem term "home" before Sport.
   if (fold(input.merchant).includes('retrofootball')) return fallback ?? 'Sport og trening'
+  // Party makeup such as "TV Paint Stick" would otherwise match Elektronikk.
+  if (fold(input.merchant).includes('festmagasin')) return fallback ?? 'Hobby og leker'
 
   const rawCategory = (input.category ?? '').trim()
   const usefulCategory = categoryIsProductName(rawCategory, input.name) ? '' : rawCategory

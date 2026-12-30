@@ -26,12 +26,14 @@ export default async function ShopsPage() {
   const counts = new Map<string, number>()
   for (const deal of result.catalog) counts.set(deal.merchant, (counts.get(deal.merchant) ?? 0) + 1)
 
-  const shops = activePartnerPrograms()
-    .map((program) => ({
+  const shops = [...new Map(activePartnerPrograms().map((program) => {
+    const slug = merchantSlug(program.merchant)
+    return [slug, {
       merchant: program.merchant,
-      slug: merchantSlug(program.merchant),
+      slug,
       count: counts.get(program.merchant) ?? 0,
-    }))
+    }] as const
+  })).values()]
     .sort((a, b) => b.count - a.count || a.merchant.localeCompare(b.merchant, 'nb'))
 
   return (
