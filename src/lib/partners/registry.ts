@@ -1,4 +1,5 @@
 import type { FeedProduct } from '../feed-adapter'
+import { awinConfigured, fetchAwinFeed, withAwinClickref } from '../awin'
 import { fetchDaisyconFeed, withDaisyconSubId } from '../daisycon'
 import { dealUid } from '../outbound'
 import { buildPartnerAdsAffiliateUrl, fetchPartnerAdsFeed } from '../partner-ads'
@@ -7,12 +8,12 @@ export type PartnerProgram = {
   key: string
   merchant: string
   /** Partner-ads when omitted. */
-  network?: 'partner-ads' | 'daisycon'
+  network?: 'partner-ads' | 'daisycon' | 'awin'
   programId?: string
   partnerId?: string
   bannerId?: string
   feedId?: string
-  /** Daisycon product-feed standard. 1 is general, 7 is fashion. */
+  /** Daisycon product-feed standard. 1 is general, 7 is fashion, 8 is home and garden. */
   standardId?: string
   feedUrl: string
   affiliateTemplate?: string
@@ -747,7 +748,121 @@ export const partnerPrograms: PartnerProgram[] = [
     feedUrl: 'https://daisycon.io/datafeed/?media_id=461494&standard_id=1&language_code=no&locale_id=30&type=xml&program_id=20111&html_transform=none&rawdata=false&encoding=utf8&general=false',
     approved: true,
   },
+  {
+    key: 'supernerds',
+    merchant: 'Supernerds',
+    network: 'daisycon',
+    programId: '17252',
+    standardId: '1',
+    feedId: '17252',
+    feedUrl: daisyconFeedUrl('17252', '1'),
+    approved: true,
+  },
+  {
+    // Partner-ads already lists Barlife.no. Same merchant name keeps one shop in ranking.
+    key: 'barlifedaisycon',
+    merchant: 'Barlife.no',
+    network: 'daisycon',
+    programId: '20130',
+    standardId: '1',
+    feedId: '20130',
+    feedUrl: daisyconFeedUrl('20130', '1'),
+    approved: true,
+  },
+  {
+    key: 'billigmarkedet',
+    merchant: 'Billigmarkedet',
+    network: 'daisycon',
+    programId: '17789',
+    standardId: '1',
+    feedId: '17789',
+    feedUrl: daisyconFeedUrl('17789', '1'),
+    approved: true,
+  },
+  {
+    key: 'aigitime',
+    merchant: 'Aigi Time',
+    network: 'daisycon',
+    programId: '17829',
+    standardId: '7',
+    feedId: '17829',
+    feedUrl: daisyconFeedUrl('17829', '7'),
+    approved: true,
+  },
+  {
+    key: 'plakatbar',
+    merchant: 'Plakatbar',
+    network: 'daisycon',
+    programId: '17695',
+    standardId: '1',
+    feedId: '17695',
+    feedUrl: daisyconFeedUrl('17695', '1'),
+    approved: true,
+  },
+  {
+    key: 'kahoy',
+    merchant: 'Kahoy',
+    network: 'daisycon',
+    programId: '17828',
+    standardId: '8',
+    feedId: '17828',
+    feedUrl: daisyconFeedUrl('17828', '8'),
+    approved: true,
+  },
+  {
+    key: 'festmagasinet',
+    merchant: 'Festmagasinet',
+    network: 'daisycon',
+    programId: '17845',
+    standardId: '1',
+    feedId: '17845',
+    feedUrl: daisyconFeedUrl('17845', '1'),
+    approved: true,
+  },
+  {
+    key: 'strompe',
+    merchant: 'Strømpe',
+    network: 'daisycon',
+    programId: '19976',
+    standardId: '7',
+    feedId: '19976',
+    feedUrl: daisyconFeedUrl('19976', '7'),
+    approved: true,
+  },
+  {
+    key: 'jmband',
+    merchant: 'JM Band',
+    network: 'daisycon',
+    programId: '19878',
+    standardId: '1',
+    feedId: '19878',
+    feedUrl: daisyconFeedUrl('19878', '1'),
+    approved: true,
+  },
+  {
+    key: 'pashminawear',
+    merchant: 'Pashminawear',
+    network: 'daisycon',
+    programId: '20043',
+    standardId: '7',
+    feedId: '20043',
+    feedUrl: daisyconFeedUrl('20043', '7'),
+    approved: true,
+  },
+  {
+    key: 'didriksons',
+    merchant: 'Didriksons',
+    network: 'awin',
+    programId: '127571',
+    partnerId: '3203031',
+    feedUrl: 'https://productdata.awin.com/datafeed/list/',
+    approved: true,
+  },
 ]
+
+function daisyconFeedUrl(programId: string, standardId: string) {
+  return `https://daisycon.io/datafeed/?media_id=461494&standard_id=${standardId}&language_code=no&locale_id=30&type=xml&program_id=${programId}&html_transform=none&rawdata=false&encoding=utf8&general=false`
+}
 
 const feedOverrides: Record<string, string | undefined> = {
   solarcamp: process.env.PARTNER_ADS_FEED_URL,
@@ -811,6 +926,17 @@ const feedOverrides: Record<string, string | undefined> = {
   hometex: process.env.HOMETEX_FEED_URL,
   biopeiser: process.env.BIOPEISER_FEED_URL,
   winestore: process.env.WINESTORE_FEED_URL,
+  supernerds: process.env.SUPERNERDS_FEED_URL,
+  barlifedaisycon: process.env.BARLIFE_DAISYCON_FEED_URL,
+  billigmarkedet: process.env.BILLIGMARKEDET_FEED_URL,
+  aigitime: process.env.AIGITIME_FEED_URL,
+  plakatbar: process.env.PLAKATBAR_FEED_URL,
+  kahoy: process.env.KAHOY_FEED_URL,
+  festmagasinet: process.env.FESTMAGASINET_FEED_URL,
+  strompe: process.env.STROMPE_FEED_URL,
+  jmband: process.env.JMBAND_FEED_URL,
+  pashminawear: process.env.PASHMINAWEAR_FEED_URL,
+  didriksons: process.env.AWIN_DIDRIKSONS_FEED_URL || process.env.DIDRIKSONS_FEED_URL,
 }
 
 const templateOverrides: Record<string, string | undefined> = {
@@ -873,6 +999,7 @@ const templateOverrides: Record<string, string | undefined> = {
 
 export function isProgramEnabled(program: PartnerProgram) {
   if (program.key === 'bymoller' && process.env.BYMOLLER_FEED_URL?.trim()) return true
+  if (program.network === 'awin' && !awinConfigured()) return false
   return program.enabled !== false
 }
 
@@ -904,6 +1031,20 @@ export async function loadPartnerFeed(program: PartnerProgram, options?: { fresh
       ...product,
       affiliateUrl: product.affiliateUrl
         ? withDaisyconSubId(product.affiliateUrl, dealUid(program.merchant, product.id))
+        : null,
+    }))
+  }
+
+  if (program.network === 'awin') {
+    if (!awinConfigured()) return []
+    const products = await fetchAwinFeed(program.merchant, {
+      timeoutMs: options?.timeoutMs,
+      advertiserId: program.programId,
+    })
+    return products.map((product) => ({
+      ...product,
+      affiliateUrl: product.affiliateUrl
+        ? withAwinClickref(product.affiliateUrl, dealUid(program.merchant, product.id))
         : null,
     }))
   }
