@@ -21,6 +21,9 @@ const lowest = (points: PricePoint[] = []) => points.length ? Math.min(...points
 const average = (points: PricePoint[] = []) => points.length ? points.reduce((s, p) => s + p.price, 0) / points.length : null
 const uniqueDays = (points: PricePoint[] = []) => new Set(points.map(p => p.observedAt.slice(0, 10))).size
 
+/** In-stock products at or above this before-price discount can publish without a 65 score. */
+export const MIN_PUBLISH_REFERENCE_DISCOUNT = 25
+
 /** Three different days is the minimum before a numeric Deal Score is shown. */
 export function countHistoryDays(points: PricePoint[] | undefined) {
   return uniqueDays(points)
@@ -78,5 +81,6 @@ export function calculateDealScore(input: DealInput): DealScore {
   if (input.inStock === false) reasons.push('Utsolgt akkurat nå')
   if (!reasons.length) reasons.push('Ikke nok dokumentasjon på et tydelig prisfortrinn')
 
-  return { score, label, publishable: score >= 65 && input.inStock !== false, reasons }
+  const publishable = input.inStock !== false && (score >= 65 || referenceDiscount >= MIN_PUBLISH_REFERENCE_DISCOUNT)
+  return { score, label, publishable, reasons }
 }

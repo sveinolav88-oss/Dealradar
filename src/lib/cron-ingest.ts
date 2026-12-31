@@ -2,9 +2,11 @@ import { getAllPartnerDeals } from './all-partner-deals'
 import { persistDealSnapshot, saveCatalogSnapshot } from './persistence'
 import { toPublishedCatalog } from './published-catalog'
 
-/** Leaves most of the 300s Hobby budget for snapshot and price-history writes. */
-export const CRON_FEED_TIMEOUT_MS = 25_000
-export const CRON_FEED_CONCURRENCY = 8
+/** Large feeds need most of a 90s window; 25s truncated Globaltools and AktivVinter. */
+export const CRON_FEED_TIMEOUT_MS = 90_000
+export const CRON_FEED_CONCURRENCY = 4
+/** Leave ~70s of the 300s Hobby budget for snapshot, price history, and IndexNow. */
+export const CRON_FEED_BUDGET_MS = 230_000
 
 export type CronIngestDeps = {
   getAllPartnerDeals?: typeof getAllPartnerDeals
@@ -25,6 +27,7 @@ export async function ingestPricesForCron(deps: CronIngestDeps = {}) {
     concurrency: CRON_FEED_CONCURRENCY,
     retryFailed: true,
     timeoutMs: CRON_FEED_TIMEOUT_MS,
+    budgetMs: CRON_FEED_BUDGET_MS,
   })
   const feedFetchMs = now() - fetchStarted
 

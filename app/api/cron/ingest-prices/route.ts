@@ -35,6 +35,7 @@ export async function GET(request: Request) {
       ok: true,
       generatedAt: new Date().toISOString(),
       feeds: ingested.result.successfulFeeds,
+      feedStatus: ingested.result.feedStatus,
       feedErrors: ingested.result.errors,
       priceHistory: ingested.result.priceHistory,
       publishable: ingested.catalog.publishableCount,

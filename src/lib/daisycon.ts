@@ -20,6 +20,8 @@ export type DaisyconParseResult = {
 export type DaisyconRead = DaisyconParseResult & {
   pages: number
   total: number | null
+  complete: boolean
+  incompleteReason?: string
 }
 
 /**
@@ -169,11 +171,21 @@ export async function readDaisyconFeed(feedUrl: string, merchant: string, option
   if (parsed.seen === 0 && pages > 0) {
     throw new Error('Daisycon feed did not contain a product list')
   }
-  if (failure) {
-    console.error(`DealRadar feed ${merchant} ended early (${failure.message}); kept ${parsed.products.length} of ${parsed.seen}`)
+  const incomplete = Boolean(failure) || Boolean(next)
+  const incompleteReason = incomplete
+    ? (failure?.message ?? 'Daisycon feed ended before the last page')
+    : undefined
+  if (incomplete) {
+    console.error(`DealRadar feed ${merchant} ended early (${incompleteReason}); saw ${parsed.seen}, download incomplete`)
   }
   console.info(`DealRadar feed ${merchant}: kept ${parsed.products.length} of ${parsed.seen} from ${pages} Daisycon pages in ${Date.now() - started}ms`)
-  return { ...parsed, pages, total }
+  return {
+    ...parsed,
+    pages,
+    total,
+    complete: !incomplete,
+    incompleteReason,
+  }
 }
 
 function applyToken(feedUrl: string) {

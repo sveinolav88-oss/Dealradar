@@ -511,7 +511,7 @@ export async function fetchPartnerAdsFeed(feedUrl: string, merchant: string, opt
   return read.products
 }
 
-export async function readPartnerAdsFeed(feedUrl: string, merchant: string, options?: { fresh?: boolean; timeoutMs?: number }): Promise<{ products: FeedProduct[]; seen: number }> {
+export async function readPartnerAdsFeed(feedUrl: string, merchant: string, options?: { fresh?: boolean; timeoutMs?: number }): Promise<{ products: FeedProduct[]; seen: number; complete: boolean; incompleteReason?: string }> {
   if (!feedUrl.startsWith('https://')) throw new Error('Partner-ads feed URL must use HTTPS')
 
   const bodyTimeoutMs = options?.timeoutMs ?? (options?.fresh ? 55_000 : 35_000)
@@ -575,7 +575,7 @@ export async function readPartnerAdsFeed(feedUrl: string, merchant: string, opti
   const parsed = parser.finish()
   if (readError && parsed.products.length === 0) throw readError
   if (readError) {
-    console.error(`DealRadar feed ${merchant} ended early (${readError.message}); kept ${parsed.products.length} of ${parsed.seen}`)
+    console.error(`DealRadar feed ${merchant} ended early (${readError.message}); saw ${parsed.seen}, download incomplete`)
   }
   if (parsed.products.length === 0) {
     const error = partnerAdsFeedError(head)
@@ -583,7 +583,12 @@ export async function readPartnerAdsFeed(feedUrl: string, merchant: string, opti
   }
   console.info(`DealRadar feed ${merchant}: kept ${parsed.products.length} of ${parsed.seen} in ${Date.now() - started}ms`)
 
-  return { products: parsed.products, seen: parsed.seen }
+  return {
+    products: parsed.products,
+    seen: parsed.seen,
+    complete: !readError && finished,
+    incompleteReason: readError ? readError.message : undefined,
+  }
 }
 
 type FeedBody = AsyncIterable<Uint8Array> & { destroy: () => void; resume: () => void }

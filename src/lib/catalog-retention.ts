@@ -24,8 +24,8 @@ export function isSevereRegression(previous: PublishedCatalog | null, next: Publ
 }
 
 /**
- * Products from a feed that failed this round stay in the catalog. The new
- * rows replace a merchant only when that feed downloaded.
+ * Products from a feed that failed or downloaded incompletely stay in the catalog.
+ * The new rows replace a merchant only when that feed downloaded completely.
  */
 export function retainFailedFeeds(previous: PublishedCatalog | null, next: PublishedCatalog) {
   if (!previous) return { catalog: next, retainedMerchants: [] as string[] }

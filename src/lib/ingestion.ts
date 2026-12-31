@@ -45,7 +45,52 @@ export function selectIngestionCandidates<T extends IngestibleProduct>(products:
     && !isPlaceholderProduct(product.name)
   ))
   const byDiscount = (a: T, b: T) => referenceDiscount(b) - referenceDiscount(a) || a.id.localeCompare(b.id)
-  const known = eligible.filter((product) => tracked.has(externalProductId(product.merchant, product.id))).sort(byDiscount)
-  const unseen = eligible.filter((product) => !tracked.has(externalProductId(product.merchant, product.id)) && referenceDiscount(product) > 0).sort(byDiscount)
-  return [...known, ...unseen].slice(0, limit)
+  const queues = new Map<string, T[]>()
+  const trackedCount = new Map<string, number>()
+
+  for (const product of eligible) {
+    const id = externalProductId(product.merchant, product.id)
+    const known = tracked.has(id)
+    if (!known && referenceDiscount(product) <= 0) continue
+    const queue = queues.get(product.merchant) ?? []
+    queue.push(product)
+    queues.set(product.merchant, queue)
+    if (known) trackedCount.set(product.merchant, (trackedCount.get(product.merchant) ?? 0) + 1)
+  }
+
+  for (const [merchant, queue] of queues) {
+    const known = queue.filter((product) => tracked.has(externalProductId(product.merchant, product.id))).sort(byDiscount)
+    const unseen = queue.filter((product) => !tracked.has(externalProductId(product.merchant, product.id))).sort(byDiscount)
+    queues.set(merchant, interleave(unseen, known))
+  }
+
+  const merchants = [...queues.keys()].sort((left, right) => {
+    const leftNew = (trackedCount.get(left) ?? 0) === 0 ? 0 : 1
+    const rightNew = (trackedCount.get(right) ?? 0) === 0 ? 0 : 1
+    return leftNew - rightNew || left.localeCompare(right, 'nb')
+  })
+
+  const selected: T[] = []
+  let added = true
+  while (selected.length < limit && added) {
+    added = false
+    for (const merchant of merchants) {
+      const next = queues.get(merchant)?.shift()
+      if (!next) continue
+      selected.push(next)
+      added = true
+      if (selected.length >= limit) break
+    }
+  }
+  return selected
+}
+
+function interleave<T>(unseen: T[], known: T[]) {
+  const mixed: T[] = []
+  const length = Math.max(unseen.length, known.length)
+  for (let index = 0; index < length; index += 1) {
+    if (index < unseen.length) mixed.push(unseen[index])
+    if (index < known.length) mixed.push(known[index])
+  }
+  return mixed
 }
