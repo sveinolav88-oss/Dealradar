@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { runWithConcurrency } from '../src/lib/all-partner-deals'
+import { prioritizePartnerPrograms, runWithConcurrency } from '../src/lib/all-partner-deals'
 import { isSevereRegression, resolveCatalogUpdate } from '../src/lib/catalog-retention'
+import { resolveDatabaseUrl } from '../src/lib/db'
 import type { PublishedCatalog } from '../src/lib/published-catalog'
 
 function snapshot(publishable: number, merchants: string[], generatedAt: string): PublishedCatalog {
@@ -30,6 +31,35 @@ function snapshot(publishable: number, merchants: string[], generatedAt: string)
     priceHistory: 'unavailable',
   }
 }
+
+test('an incomplete feed keeps its previous products', () => {
+  const previous = snapshot(6, ['Globaltools.no', 'Kule Sokker'], '2026-12-16T07:12:00.000Z')
+  const next = snapshot(2, ['Kule Sokker'], '2026-12-16T09:10:00.000Z')
+  next.errors = [{ merchant: 'Globaltools.no', error: 'Partner-ads feed timed out after 90000ms', status: 'incomplete' }]
+  const merged = resolveCatalogUpdate(previous, next)
+  assert.equal(merged.save, true)
+  assert.deepEqual(merged.retainedMerchants, ['Globaltools.no'])
+  assert.equal(merged.catalog.catalog.some((deal) => deal.merchant === 'Globaltools.no'), true)
+})
+
+test('largest feeds are downloaded first', () => {
+  const ordered = prioritizePartnerPrograms(
+    [{ merchant: 'Kule Sokker' }, { merchant: 'Globaltools.no' }, { merchant: 'AktivVinter.no' }],
+    [{ merchant: 'AktivVinter.no', seen: 19_400 }, { merchant: 'Globaltools.no', seen: 76_900 }],
+  )
+  assert.deepEqual(ordered.map((program) => program.merchant), ['Globaltools.no', 'AktivVinter.no', 'Kule Sokker'])
+})
+
+test('session pooler URLs move to the transaction pooler port', () => {
+  assert.equal(
+    resolveDatabaseUrl('postgresql://postgres.example:secret@aws-0-eu-north-1.pooler.supabase.com:5432/postgres'),
+    'postgresql://postgres.example:secret@aws-0-eu-north-1.pooler.supabase.com:6543/postgres',
+  )
+  assert.equal(
+    resolveDatabaseUrl('postgresql://postgres:secret@db.example.supabase.co:5432/postgres'),
+    'postgresql://postgres:secret@db.example.supabase.co:5432/postgres',
+  )
+})
 
 test('a failed feed keeps its previous products', () => {
   const previous = snapshot(6, ['AktivVinter.no', 'Barlife.no', 'Kule Sokker'], '2026-12-16T07:12:00.000Z')

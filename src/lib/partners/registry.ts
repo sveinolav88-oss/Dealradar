@@ -1,8 +1,8 @@
 import type { FeedProduct } from '../feed-adapter'
 import { awinConfigured, fetchAwinFeed, withAwinClickref } from '../awin'
-import { fetchDaisyconFeed, withDaisyconSubId } from '../daisycon'
+import { readDaisyconFeed, withDaisyconSubId } from '../daisycon'
 import { dealUid } from '../outbound'
-import { buildPartnerAdsAffiliateUrl, fetchPartnerAdsFeed } from '../partner-ads'
+import { buildPartnerAdsAffiliateUrl, readPartnerAdsFeed } from '../partner-ads'
 
 export type PartnerProgram = {
   key: string
@@ -1019,43 +1019,69 @@ export function programAffiliateTemplate(program: PartnerProgram) {
   return templateOverrides[program.key] || program.affiliateTemplate || ''
 }
 
+export type LoadedPartnerFeed = {
+  products: FeedProduct[]
+  seen: number
+  complete: boolean
+  incompleteReason?: string
+}
+
 export async function loadPartnerFeed(program: PartnerProgram, options?: { fresh?: boolean; timeoutMs?: number }): Promise<FeedProduct[]> {
-  if (!program.approved || !isProgramEnabled(program)) return []
+  const loaded = await loadPartnerFeedResult(program, options)
+  return loaded.products
+}
+
+export async function loadPartnerFeedResult(program: PartnerProgram, options?: { fresh?: boolean; timeoutMs?: number }): Promise<LoadedPartnerFeed> {
+  if (!program.approved || !isProgramEnabled(program)) return { products: [], seen: 0, complete: true }
   if (program.network === 'daisycon') {
-    const products = await fetchDaisyconFeed(programFeedUrl(program), program.merchant, {
+    const read = await readDaisyconFeed(programFeedUrl(program), program.merchant, {
       fresh: options?.fresh,
       timeoutMs: options?.timeoutMs,
       assumeNok: true,
     })
-    return products.map((product) => ({
-      ...product,
-      affiliateUrl: product.affiliateUrl
-        ? withDaisyconSubId(product.affiliateUrl, dealUid(program.merchant, product.id))
-        : null,
-    }))
+    return {
+      products: read.products.map((product) => ({
+        ...product,
+        affiliateUrl: product.affiliateUrl
+          ? withDaisyconSubId(product.affiliateUrl, dealUid(program.merchant, product.id))
+          : null,
+      })),
+      seen: read.seen,
+      complete: read.complete,
+      incompleteReason: read.incompleteReason,
+    }
   }
 
   if (program.network === 'awin') {
-    if (!awinConfigured()) return []
+    if (!awinConfigured()) return { products: [], seen: 0, complete: true }
     const products = await fetchAwinFeed(program.merchant, {
       timeoutMs: options?.timeoutMs,
       advertiserId: program.programId,
     })
-    return products.map((product) => ({
-      ...product,
-      affiliateUrl: product.affiliateUrl
-        ? withAwinClickref(product.affiliateUrl, dealUid(program.merchant, product.id))
-        : null,
-    }))
+    return {
+      products: products.map((product) => ({
+        ...product,
+        affiliateUrl: product.affiliateUrl
+          ? withAwinClickref(product.affiliateUrl, dealUid(program.merchant, product.id))
+          : null,
+      })),
+      seen: products.length,
+      complete: true,
+    }
   }
 
-  const products = await fetchPartnerAdsFeed(programFeedUrl(program), program.merchant, options)
+  const read = await readPartnerAdsFeed(programFeedUrl(program), program.merchant, options)
   const template = programAffiliateTemplate(program)
 
-  return products.map((product) => ({
-    ...product,
-    affiliateUrl: product.productUrl
-      ? buildPartnerAdsAffiliateUrl(template, product.productUrl, dealUid(program.merchant, product.id))
-      : null,
-  }))
+  return {
+    products: read.products.map((product) => ({
+      ...product,
+      affiliateUrl: product.productUrl
+        ? buildPartnerAdsAffiliateUrl(template, product.productUrl, dealUid(program.merchant, product.id))
+        : null,
+    })),
+    seen: read.seen,
+    complete: read.complete,
+    incompleteReason: read.incompleteReason,
+  }
 }

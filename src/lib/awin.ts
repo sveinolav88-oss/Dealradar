@@ -3,6 +3,7 @@ import { createGunzip } from 'node:zlib'
 import { normalizeCatalogCategory } from './categories'
 import type { FeedProduct } from './feed-adapter'
 import { createFeedWindow, isPlaceholderProduct, MAX_PRODUCTS_PER_FEED, parseInStock, parsePrice } from './partner-ads'
+import { MAX_REFERENCE_MULTIPLE } from './score-product'
 
 export const AWIN_PUBLISHER_ID = '3203031'
 export const DIDRIKSONS_ADVERTISER_ID = '127571'
@@ -229,7 +230,7 @@ function productFromAwinRow(row: Record<string, string>, merchant: string): Feed
   if (currentPrice == null || currentPrice <= 0 || currentPrice >= 99_999) return null
   if (!pricedInNok(first(row, ['currency', 'currency_code']))) return null
 
-  const reference = parseAwinPrice(first(row, ['rrp_price', 'product_price_old', 'rrp', 'sale_price']))
+  const reference = bestAwinReferencePrice(row, currentPrice)
   const brand = first(row, ['brand_name', 'brand']) || null
   const category = first(row, ['merchant_product_category_path', 'merchant_category', 'category_name', 'product_type', 'google_product_category'])
   const image = httpsUrl(first(row, ['merchant_image_url', 'aw_image_url', 'image_link', 'image_url', 'large_image']))
@@ -246,7 +247,7 @@ function productFromAwinRow(row: Record<string, string>, merchant: string): Feed
     description: cleanDescription(first(row, ['description', 'product_short_description'])),
     category: normalizeCatalogCategory({ name, brand, merchant, category }),
     currentPrice,
-    referencePrice: reference != null && reference > currentPrice && reference < 99_999 ? reference : null,
+    referencePrice: reference,
     imageUrl: image || undefined,
     productUrl: productUrl || undefined,
     affiliateUrl,
@@ -275,6 +276,8 @@ function productFromAwinJson(record: Record<string, unknown>, merchant: string):
     ean: stringValue(basic.gtin) || stringValue(record.ean),
     in_stock: stringValue(priceInfo.availability) || stringValue(record.in_stock),
     rrp_price: nestedPrice(priceInfo.rrp) || stringValue(record.rrp_price),
+    product_price_old: nestedPrice(priceInfo.price_old) || nestedPrice(priceInfo.product_price_old) || stringValue(record.product_price_old) || stringValue(record.price_old),
+    rrp: stringValue(record.rrp),
   }
   return productFromAwinRow(row, merchant)
 }
@@ -282,10 +285,24 @@ function productFromAwinJson(record: Record<string, unknown>, merchant: string):
 function rankAwinRow(row: Record<string, string>) {
   const price = parseAwinPrice(first(row, ['search_price', 'price', 'store_price']))
   if (price == null || price <= 0 || price >= 99_999) return null
-  const reference = parseAwinPrice(first(row, ['rrp_price', 'product_price_old', 'rrp']))
-  const discount = reference != null && reference > price && reference < 99_999 ? 1 - price / reference : 0
+  const reference = bestAwinReferencePrice(row, price)
+  const discount = reference != null ? 1 - price / reference : 0
   const stock = first(row, ['in_stock', 'availability'])
   return { discount, inStock: stock ? parseInStock(stock) : true }
+}
+
+const AWIN_REFERENCE_KEYS = ['rrp_price', 'product_price_old', 'rrp', 'previous_price', 'old_price', 'was_price']
+
+/** Pick the highest valid before-price. Skip empty, non-discount, and >8× feed errors. */
+export function bestAwinReferencePrice(row: Record<string, string>, currentPrice: number) {
+  let best: number | null = null
+  for (const key of AWIN_REFERENCE_KEYS) {
+    const parsed = parseAwinPrice(first(row, [key]))
+    if (parsed == null || parsed <= currentPrice || parsed >= 99_999) continue
+    if (parsed > currentPrice * MAX_REFERENCE_MULTIPLE) continue
+    if (best == null || parsed > best) best = parsed
+  }
+  return best
 }
 
 function parseAwinPrice(raw: string) {

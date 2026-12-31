@@ -66,7 +66,7 @@ test('cron snapshot can be read back as price history', { skip: !process.env.DAT
     assert.ok(context)
     assert.ok(context.history90.length >= 16)
 
-    const feedOnly = scorePartnerProduct({ ...deal, currentPrice: 70 }, undefined, false)
+    const feedOnly = scorePartnerProduct({ ...deal, currentPrice: 80 }, undefined, false)
     const scored = scorePartnerProduct({ ...deal, currentPrice: 70 }, context, true)
     assert.equal(feedOnly.publishable, false)
     assert.equal(scored.scoreSource, 'history')

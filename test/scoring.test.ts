@@ -63,7 +63,42 @@ test('ingestion keeps tracked products and then the steepest new discounts', () 
     shop('new-small', 90, 100),
   ], new Set(['Shop:tracked-flat']), 2)
 
-  assert.deepEqual(selected.map((product) => product.id), ['tracked-flat', 'new-big'])
+  assert.deepEqual(selected.map((product) => product.id), ['new-big', 'tracked-flat'])
+})
+
+test('ingestion rotates new merchants into the price-history window', () => {
+  const shop = (merchant: string, id: string, price: number, reference: number) => ({
+    id,
+    merchant,
+    name: id,
+    currentPrice: price,
+    referencePrice: reference,
+    productUrl: `https://shop.example/${id}`,
+    affiliateUrl,
+    inStock: true,
+  })
+  const selected = selectIngestionCandidates([
+    shop('OldShop', 'tracked-1', 50, 200),
+    shop('OldShop', 'tracked-2', 60, 200),
+    shop('OldShop', 'new-old', 40, 200),
+    shop('NewShop', 'fresh-1', 70, 200),
+    shop('NewShop', 'fresh-2', 80, 200),
+  ], new Set(['OldShop:tracked-1', 'OldShop:tracked-2']), 3)
+
+  assert.equal(selected.some((product) => product.merchant === 'NewShop'), true)
+  assert.equal(selected.filter((product) => product.merchant === 'NewShop').length >= 1, true)
+})
+
+test('an in-stock 25% before-price discount is publishable without history', () => {
+  const scored = scorePartnerProduct({
+    affiliateUrl,
+    currentPrice: 75,
+    referencePrice: 100,
+    inStock: true,
+  }, undefined, false)
+  assert.equal(scored.score.score < 65, true)
+  assert.equal(scored.publishable, true)
+  assert.equal(scored.scoreSource, 'feed')
 })
 
 test('price history is skipped when the database is not configured', async () => {

@@ -17,6 +17,7 @@ export type PublishedCatalog = {
   publishableCount: number
   successfulFeeds: PartnerCatalog['successfulFeeds']
   errors: PartnerCatalog['errors']
+  feedStatus?: PartnerCatalog['feedStatus']
   partnerCount: number
   priceHistory: PartnerCatalog['priceHistory']
 }
@@ -31,6 +32,7 @@ const EMPTY: PublishedCatalog = {
   publishableCount: 0,
   successfulFeeds: [],
   errors: [],
+  feedStatus: [],
   partnerCount: 0,
   priceHistory: 'unavailable',
 }
@@ -42,7 +44,7 @@ export function clearPublishedCatalogCache() {
 }
 
 export function toPublishedCatalog(
-  result: Pick<PartnerCatalog, 'deals' | 'catalog' | 'publishableCount' | 'successfulFeeds' | 'errors' | 'partnerCount' | 'priceHistory'>,
+  result: Pick<PartnerCatalog, 'deals' | 'catalog' | 'publishableCount' | 'successfulFeeds' | 'errors' | 'partnerCount' | 'priceHistory'> & { feedStatus?: PartnerCatalog['feedStatus'] },
   generatedAt = new Date().toISOString(),
 ): PublishedCatalog {
   return {
@@ -52,6 +54,7 @@ export function toPublishedCatalog(
     publishableCount: result.publishableCount,
     successfulFeeds: result.successfulFeeds,
     errors: result.errors,
+    feedStatus: result.feedStatus ?? [],
     partnerCount: result.partnerCount,
     priceHistory: result.priceHistory,
   }
@@ -85,6 +88,7 @@ export function catalogFromUnknown(value: unknown): PublishedCatalog {
     publishableCount: typeof record.publishableCount === 'number' ? record.publishableCount : record.catalog.length,
     successfulFeeds: Array.isArray(record.successfulFeeds) ? record.successfulFeeds : [],
     errors: Array.isArray(record.errors) ? record.errors : [],
+    feedStatus: Array.isArray(record.feedStatus) ? record.feedStatus : [],
     partnerCount: typeof record.partnerCount === 'number' ? record.partnerCount : 0,
     priceHistory: record.priceHistory === 'database' ? 'database' : 'unavailable',
   }

@@ -46,15 +46,15 @@ export default async function AdminPage() {
               </tr>
             </thead>
             <tbody>
-              {result.successfulFeeds.map((feed) => (
+              {(result.feedStatus && result.feedStatus.length > 0 ? result.feedStatus : result.successfulFeeds.map((feed) => ({ ...feed, status: 'complete' as const, seen: feed.products, rejections: null }))).map((feed) => (
                 <tr key={feed.merchant} style={{ borderTop: '1px solid #142a24' }}>
                   <td style={{ padding: 14 }}>{feed.merchant}</td>
-                  <td style={{ padding: 14 }}>{feed.products}</td>
+                  <td style={{ padding: 14 }}>{feed.products}{feed.seen && feed.seen !== feed.products ? ` / ${feed.seen}` : ''}</td>
                   <td style={{ padding: 14 }}>{feed.publishable}</td>
-                  <td style={{ padding: 14, color: '#7df5c5' }}>aktiv</td>
+                  <td style={{ padding: 14, color: feed.status === 'complete' ? '#7df5c5' : '#ffb4a8' }}>{feed.status}{'error' in feed && feed.error ? `: ${feed.error}` : ''}</td>
                 </tr>
               ))}
-              {result.errors.map((error) => (
+              {(!result.feedStatus || result.feedStatus.length === 0) && result.errors.map((error) => (
                 <tr key={error.merchant} style={{ borderTop: '1px solid #142a24' }}>
                   <td style={{ padding: 14 }}>{error.merchant}</td>
                   <td colSpan={3} style={{ padding: 14, color: '#ffb4a8' }}>{error.error}</td>
@@ -67,10 +67,10 @@ export default async function AdminPage() {
         <section style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(280px,1fr))', gap: 16, marginTop: 20 }}>
           <Panel title="Klikk siste 30 dager" items={clicks ? clicks.rows.map((row) => [row.merchant, String(row.clicks)] as [string, string]) : [['Database', databaseConfigured() ? 'tabell utilgjengelig' : 'DATABASE_URL er ikke satt']]} />
           <Panel title="Publiseringsregler" items={[
-            ['Minimum score', '65 / 100'],
+            ['Minimum score', '65 / 100, eller 25 % førpris-rabatt'],
             ['Lagerstatus', 'Må være på lager'],
             ['Affiliate URL', 'Må være gyldig HTTPS'],
-            ['Uten historikk', 'Bare tydelige førpris-fall'],
+            ['Uten historikk', 'Minst 25 % mot gyldig førpris'],
           ]} />
         </section>
         <p style={{ margin: '28px 0 0', color: '#91a7a0', fontSize: 13 }}>{`Tradedoubler site ID: ${TRADEDOUBLER_SITE_ID}`}</p>
