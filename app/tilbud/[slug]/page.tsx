@@ -1,8 +1,16 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { OfferListing } from '../../components/offer-listing'
+import { listingForTopic } from '../../../src/lib/landing-listing'
 import { getPublishedCatalog } from '../../../src/lib/published-catalog'
-import { MIN_INDEXABLE_DEALS, dealsForTopic, topicLandings } from '../../../src/lib/landings'
+import {
+  isTopicIndexable,
+  relatedTopics,
+  topicBySlug,
+  topicFaqs,
+  topicLandings,
+  topicPath,
+} from '../../../src/lib/landings'
 
 export const revalidate = 300
 
@@ -12,32 +20,44 @@ export function generateStaticParams() {
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params
-  const landing = topicLandings.find((item) => item.slug === slug)
+  const landing = topicBySlug(slug)
   if (!landing) return { title: 'Tilbud ikke funnet' }
   const result = await getPublishedCatalog()
-  const count = dealsForTopic(result.catalog, landing).length
+  const listing = listingForTopic(result.catalog, landing)
+  const path = topicPath(landing.slug)
   return {
     title: landing.title,
     description: landing.description,
-    alternates: { canonical: `/tilbud/${landing.slug}` },
-    robots: count >= MIN_INDEXABLE_DEALS ? { index: true, follow: true } : { index: false, follow: true },
-    openGraph: { title: landing.title, description: landing.description, url: `/tilbud/${landing.slug}`, locale: 'nb_NO' },
+    alternates: { canonical: path },
+    robots: isTopicIndexable(listing.matched.length) ? { index: true, follow: true } : { index: false, follow: true },
+    openGraph: { title: landing.title, description: landing.description, url: path, locale: 'nb_NO' },
   }
 }
 
 export default async function TopicPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params
-  const landing = topicLandings.find((item) => item.slug === slug)
+  const landing = topicBySlug(slug)
   if (!landing) notFound()
   const result = await getPublishedCatalog()
-  const deals = dealsForTopic(result.catalog, landing).slice(0, 48)
+  const listing = listingForTopic(result.catalog, landing)
+  const path = topicPath(landing.slug)
   return (
     <OfferListing
       eyebrow="TILBUD"
       h1={landing.h1}
       intro={landing.intro}
-      crumbs={[{ name: 'DealRadar', path: '/' }, { name: 'Tilbud', path: '/deals' }, { name: landing.h1, path: `/tilbud/${landing.slug}` }]}
-      deals={deals}
+      snapshot={listing.snapshot}
+      matchedCount={listing.matched.length}
+      crumbs={[{ name: 'DealRadar', path: '/' }, { name: 'Tilbud', path: '/deals' }, { name: landing.h1, path }]}
+      deals={listing.deals}
+      relatedDeals={listing.relatedDeals}
+      faqs={topicFaqs(landing)}
+      relatedLandings={relatedTopics(landing)}
+      categoryLinks={landing.categoryLinks}
+      canonicalPath={path}
+      showPopularSearches
+      excludeSlug={landing.slug}
+      empty="Når partnerfeedene har tilbud som passer dette søket, vises de her."
     />
   )
 }
