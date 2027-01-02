@@ -117,6 +117,17 @@
 .season-others h2{font:800 20px/1.2 Manrope,sans-serif;margin:0 0 8px}
 .season-others ul{list-style:none;display:flex;flex-wrap:wrap;gap:12px 18px;padding:0;margin:0}
 .season-others a{color:#0a9677;font-weight:700}
+.topic-snapshot{font-weight:700;color:#163028}
+.topic-related{margin-top:42px}
+.topic-related h2{font:800 26px/1.15 Manrope,sans-serif;letter-spacing:-.6px;margin:0 0 8px}
+.topic-related p{color:#4e5b69;max-width:720px;line-height:1.6;margin:0 0 18px}
+.popular-searches{margin-top:32px}
+.popular-searches h2{font:800 20px/1.2 Manrope,sans-serif;margin:0 0 8px;color:#0b1420}
+.popular-searches ul{list-style:none;display:flex;flex-wrap:wrap;gap:8px 14px;padding:0;margin:0}
+.popular-searches a{display:inline-flex;align-items:center;min-height:44px;color:#0a9677;font-weight:700;text-decoration:none}
+.popular-searches a:focus-visible{outline:2px solid #0a9677;outline-offset:2px}
+.site .site-footer .popular-searches h2{color:#fff}
+.site .site-footer .popular-searches a{color:#8dffe4}
 @media(max-width:700px){
   .season-banner{flex-direction:column;align-items:stretch;padding:12px 16px}
 }

@@ -16,7 +16,7 @@ Shop buttons go through `/api/out`, which records a click when the database is a
 
 Vercel Web Analytics is mounted in the root layout. Enable it in the Vercel project. It does not need an environment variable.
 
-Canonical host is `https://www.dealradar.no`. The daily cron pings IndexNow with the public key in `public/51d3b14f5971c36c9abab92a520ba948.txt` after price ingest. Landing pages under `/tilbud` are left out of the sitemap when fewer than three deals match.
+Canonical host is `https://www.dealradar.no`. The daily cron pings IndexNow with the public key in `public/51d3b14f5971c36c9abab92a520ba948.txt` after price ingest. Search landing pages under `/tilbud/<slug>` are config-driven in `src/lib/landings.ts`. Each page has a Norwegian slug, keyword rules with exclusions, unique title and intro, FAQ markup, and links from «Populære søk» in the footer and on `/kategorier`. A landing page stays indexable and in the sitemap when at least three published deals match. Below that the page still renders, shows related deals, and is `noindex`. Topics were chosen to have about six or more matches in the live catalog.
 
 ## Stack
 

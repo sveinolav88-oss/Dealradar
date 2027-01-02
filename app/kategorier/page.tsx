@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import DealStyles from '../deals/deal-styles';
+import { PopularSearches } from '../components/popular-searches';
 import { SiteFooter } from '../components/site-footer';
 import { SiteHeaderSlot } from '../components/site-header-slot';
 import { getPublishedCatalog } from '../../src/lib/published-catalog';
@@ -31,6 +32,7 @@ export default async function CategoriesPage() {
       <div className="deal-list-head"><div><span className="section-kicker">LIVE</span><h1>Kategorier akkurat nå</h1></div></div>
       <p className="listing-intro">Her er kategoriene som har tilbud nå. Tomme kategorier er skjult til det kommer varer, men de gamle adressene virker fortsatt.</p>
       {categories.length === 0 ? <div className="data-note"><div className="data-note-icon">✦</div><div><h2>Ingen kategorier med deals ennå.</h2><p>Når det finnes publiserte tilbud, vises kategoriene her.</p></div></div> : <div className="deal-grid">{categories.map(({ name, count }) => <Link className="deal-card" href={categoryPath(name)} key={name}><div className="deal-body"><div className="deal-meta"><span>Kategori</span><strong>{count}</strong></div><h3>{categoryCopy(name).title}</h3><div className="deal-footer"><span>{count === 1 ? '1 deal' : `${count} deals`}</span><span>Se kategori →</span></div></div></Link>)}</div>}
+      <PopularSearches />
     </section>
     <SiteFooter />
   </main></>;

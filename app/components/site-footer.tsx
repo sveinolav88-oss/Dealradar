@@ -1,8 +1,8 @@
 import Link from 'next/link'
 import { campaignPath, campaigns } from '../../src/lib/campaigns'
-import { topicLandings } from '../../src/lib/landings'
 import { TRADEDOUBLER_SITE_ID } from '../../src/lib/site'
 import { NewsletterSignup } from './newsletter-signup'
+import { PopularSearches } from './popular-searches'
 
 export function SiteFooter() {
   return (
@@ -19,7 +19,6 @@ export function SiteFooter() {
         <Link href="/kategorier">Kategorier</Link>
         <Link href="/butikker">Butikker</Link>
         {campaigns.map((campaign) => <Link key={campaign.slug} href={campaignPath(campaign)}>{campaign.navLabel}</Link>)}
-        {topicLandings.map((landing) => <Link key={landing.slug} href={`/tilbud/${landing.slug}`}>{landing.h1}</Link>)}
         <Link href="/slik-fungerer-det">Slik fungerer det</Link>
         <Link href="/om-oss">Om oss</Link>
         <Link href="/kontakt">Kontakt</Link>
@@ -27,6 +26,7 @@ export function SiteFooter() {
         <Link href="/informasjonskapsler">Informasjonskapsler</Link>
         <Link href="/affiliate">Om annonselenker</Link>
       </nav>
+      <PopularSearches />
       <p className="tradedoubler-id">{`Tradedoubler site ID: ${TRADEDOUBLER_SITE_ID}`}</p>
     </footer>
   )

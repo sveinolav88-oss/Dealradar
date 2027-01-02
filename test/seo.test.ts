@@ -43,7 +43,9 @@ test('sitemap includes home, lists, indexable landings and each deal', () => {
   assert.ok(urls.includes('https://www.dealradar.no/personvern'))
   assert.ok(urls.includes('https://www.dealradar.no/informasjonskapsler'))
   assert.ok(urls.includes('https://www.dealradar.no/tilbud/vinterjakker'))
+  assert.equal(urls.some((url) => url.includes('/tilbud/skijakke')), false)
   assert.equal(urls.some((url) => url.includes('/tilbud/hundeutstyr')), false)
+  assert.equal(urls.some((url) => url.includes('/tilbud/sengetoy')), false)
   assert.ok(entries.every((entry) => entry.lastModified instanceof Date))
   assert.equal(urls.filter((url) => url.includes('/deals/')).length, sampleDeals.length)
 })
@@ -51,6 +53,7 @@ test('sitemap includes home, lists, indexable landings and each deal', () => {
 test('topic pages need at least three matching deals before they are indexed', () => {
   assert.equal(dealsForTopic(sampleDeals, topicLandings[0]).length, 3)
   assert.equal(indexableTopics(sampleDeals).some((landing) => landing.slug === 'vinterjakker'), true)
+  assert.equal(indexableTopics(sampleDeals).some((landing) => landing.slug === 'skijakke'), false)
   assert.equal(indexableTopics(sampleDeals).some((landing) => landing.slug === 'sokker'), false)
 })
 
